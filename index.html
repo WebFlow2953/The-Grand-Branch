@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Grand Branch — Restaurant Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root{
+  --bg:#0d0b09;--bg2:#121009;--bg3:#1a160f;
+  --gold:#c8922a;--gold-l:#e8b84b;--gold-d:rgba(200,146,42,0.14);
+  --red:#c0392b;--green:#27ae60;--blue:#2471a3;
+  --text:#f0e8d8;--muted:rgba(240,232,216,0.55);--dim:rgba(240,232,216,0.28);
+  --border:rgba(200,146,42,0.16);--border2:rgba(200,146,42,0.38);
+  --glass:rgba(13,11,9,0.85);--card:rgba(22,18,12,0.92);
+  --r:13px;--shadow:0 20px 60px rgba(0,0,0,0.75);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 55% 45% at 18% 22%,rgba(200,146,42,0.07) 0%,transparent 60%),
+  radial-gradient(ellipse 40% 55% at 82% 72%,rgba(192,57,43,0.05) 0%,transparent 50%),#0d0b09;}
+.noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.screen{display:none;position:relative;z-index:10;min-height:100vh;}
+.screen.active{display:flex;}
+@keyframes up{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+@keyframes fin{from{opacity:0;}to{opacity:1;}}
+@keyframes sin{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+.loader-overlay{position:fixed;inset:0;z-index:9999;background:rgba(13,11,9,.92);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;backdrop-filter:blur(4px);}
+.loader-ring{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;}
+.loader-txt{font-size:12px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+
+#login-screen{align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:32px 20px;}
+.lw{width:min(460px,96vw);background:var(--card);border:1px solid var(--border);border-radius:18px;padding:44px 40px 36px;backdrop-filter:blur(28px);box-shadow:var(--shadow),0 0 60px rgba(200,146,42,0.06);position:relative;overflow:hidden;animation:up .6s ease;}
+.lw::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold-l),var(--gold),transparent);}
+.l-logo{text-align:center;margin-bottom:30px;}
+.l-name{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;background:linear-gradient(135deg,var(--gold-l),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.l-tag{font-size:10px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-top:5px;}
+.l-divider{width:40px;height:1px;background:var(--border);margin:12px auto 0;}
+.tabs{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-bottom:22px;}
+.tab{flex:1;padding:10px;text-align:center;font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;color:var(--dim);transition:all .22s;border:none;background:none;font-family:'Outfit',sans-serif;}
+.tab.on{background:var(--gold-d);color:var(--gold-l);}
+.fi{position:relative;margin-bottom:13px;}
+.fi-ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--dim);width:15px;height:15px;}
+.fi input{width:100%;background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:9px;padding:12px 38px 12px 40px;font-family:'Outfit',sans-serif;font-size:13.5px;font-weight:300;color:var(--text);outline:none;transition:all .2s;}
+.fi input::placeholder{color:var(--dim);}
+.fi input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,146,42,0.1);}
+.fi .eye{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--dim);cursor:pointer;width:15px;height:15px;transition:color .2s;}
+.fi .eye:hover{color:var(--muted);}
+.l-btn{width:100%;padding:14px;margin-top:4px;background:linear-gradient(135deg,#c8922a,#9a6f1e);border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#1a0e00;cursor:pointer;box-shadow:0 6px 20px rgba(200,146,42,0.35);transition:all .2s;position:relative;overflow:hidden;}
+.l-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.1),transparent 55%);}
+.l-btn:hover{box-shadow:0 8px 28px rgba(200,146,42,0.5);}
+.l-btn:active{transform:translateY(1px);}
+.l-err{display:none;background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.28);border-radius:8px;padding:9px 13px;font-size:12px;color:#e07060;margin-top:10px;}
+.l-hint{font-size:11px;color:var(--dim);text-align:center;margin-bottom:16px;line-height:1.7;}
+.l-link{font-size:11px;color:var(--dim);cursor:pointer;transition:color .2s;display:block;text-align:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.l-link:hover{color:var(--gold);}
+.creds{width:min(460px,96vw);background:rgba(200,146,42,0.05);border:1px solid var(--border);border-radius:12px;padding:14px 20px;font-size:11px;color:var(--dim);line-height:2;text-align:center;animation:up .6s .15s ease both;}
+.cr{color:var(--gold);font-weight:600;}
+
+#app-screen{flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:200;height:60px;background:rgba(13,11,9,.97);backdrop-filter:blur(22px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 26px;}
+.tb-brand{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;background:linear-gradient(135deg,var(--gold-l),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tb-right{display:flex;align-items:center;gap:12px;}
+.tb-badge{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:4px 11px;border-radius:20px;background:var(--gold-d);color:var(--gold-l);border:1px solid var(--border);}
+.tb-name{font-size:13px;color:var(--muted);font-weight:300;}
+.btn-sm{padding:7px 13px;border-radius:7px;border:1px solid var(--border);background:none;font-family:'Outfit',sans-serif;font-size:11px;font-weight:500;letter-spacing:.4px;color:var(--dim);cursor:pointer;transition:all .2s;}
+.btn-sm:hover{border-color:var(--gold);color:var(--gold);}
+.nb{position:relative;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:none;cursor:pointer;color:var(--muted);transition:all .2s;}
+.nb:hover{border-color:var(--gold);color:var(--gold);}
+.nb-pip{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--red);border:1.5px solid var(--bg);}
+.app-body{display:flex;flex:1;min-height:calc(100vh - 60px);}
+.sidebar{width:220px;min-width:220px;background:rgba(13,11,9,.65);border-right:1px solid var(--border);padding:18px 0;}
+.ns{font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--dim);padding:0 18px;margin:18px 0 7px;}
+.ns:first-of-type{margin-top:0;}
+.ni{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;font-size:13px;font-weight:400;color:var(--muted);border-left:2.5px solid transparent;transition:all .18s;}
+.ni:hover{color:var(--text);background:rgba(200,146,42,0.04);}
+.ni.on{color:var(--gold-l);border-left-color:var(--gold);background:rgba(200,146,42,0.07);}
+.ni svg{width:14px;height:14px;flex-shrink:0;opacity:.7;}
+.ni.on svg{opacity:1;}
+.content{flex:1;padding:28px 32px;overflow-y:auto;max-height:calc(100vh - 60px);}
+
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:18px;}
+.pt{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.ps{font-size:12px;color:var(--muted);margin-bottom:18px;font-weight:300;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:13px;margin-bottom:20px;}
+.stat{background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:11px;padding:17px 19px;transition:border-color .2s;}
+.stat:hover{border-color:var(--border2);}
+.sl{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:7px;}
+.sv{font-family:'Playfair Display',serif;font-size:34px;font-weight:700;color:var(--text);}
+.ss{font-size:11px;color:var(--muted);margin-top:4px;}
+
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim);padding:9px 13px;text-align:left;border-bottom:1px solid var(--border);}
+.tbl td{padding:11px 13px;font-size:13px;font-weight:300;color:var(--muted);border-bottom:1px solid rgba(200,146,42,0.04);transition:background .15s;}
+.tbl tr:hover td{background:rgba(255,255,255,0.013);}
+.tbl tr:last-child td{border-bottom:none;}
+.tp{color:var(--text)!important;font-weight:500!important;}
+
+.b{display:inline-block;padding:3px 9px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.bo{background:rgba(39,174,96,.1);color:#5dbd80;border:1px solid rgba(39,174,96,.22);}
+.bpend{background:rgba(230,126,34,.1);color:#e8943a;border:1px solid rgba(230,126,34,.22);}
+.bprep{background:rgba(200,146,42,.1);color:var(--gold-l);border:1px solid var(--border);}
+.bread{background:rgba(39,174,96,.15);color:#5dbd80;border:1px solid rgba(39,174,96,.32);}
+.bpaid{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
+.bdone{background:rgba(127,140,141,.1);color:rgba(200,200,200,.45);border:1px solid rgba(127,140,141,.18);}
+.bcan{background:rgba(192,57,43,.1);color:#e07060;border:1px solid rgba(192,57,43,.22);}
+.bres{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
+.bonl{background:rgba(142,68,173,.1);color:#b88fdd;border:1px solid rgba(142,68,173,.22);}
+.bocc{background:rgba(200,146,42,.1);color:var(--gold-l);border:1px solid var(--border);}
+.bpick{background:rgba(36,113,163,.12);color:#5ba8d4;border:1px solid rgba(36,113,163,.28);}
+.bcheckedin{background:rgba(39,174,96,.1);color:#5dbd80;border:1px solid rgba(39,174,96,.22);}
+.bcancelled{background:rgba(192,57,43,.1);color:#e07060;border:1px solid rgba(192,57,43,.22);}
+.bconfirmed{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
+.binpreparation{background:rgba(200,146,42,.1);color:var(--gold-l);border:1px solid var(--border);}
+.breadyforpickup{background:rgba(39,174,96,.15);color:#5dbd80;border:1px solid rgba(39,174,96,.32);}
+.bready{background:rgba(39,174,96,.15);color:#5dbd80;border:1px solid rgba(39,174,96,.32);}
+.bcompleted{background:rgba(127,140,141,.1);color:rgba(200,200,200,.45);border:1px solid rgba(127,140,141,.18);}
+.bsettled{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
+.bbilled{background:rgba(142,68,173,.1);color:#b88fdd;border:1px solid rgba(142,68,173,.22);}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;letter-spacing:.7px;transition:all .2s;white-space:nowrap;}
+.btn-p{background:linear-gradient(135deg,var(--gold),#9a6f1e);color:#1a0e00;box-shadow:0 4px 14px rgba(200,146,42,0.28);}
+.btn-p:hover{box-shadow:0 6px 22px rgba(200,146,42,0.46);opacity:.92;}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-g:hover{border-color:var(--gold);color:var(--gold);}
+.btn-d{background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.28);color:#e07060;}
+.btn-d:hover{background:rgba(192,57,43,.2);}
+.btn-s{background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.28);color:#5dbd80;}
+.btn-s:hover{background:rgba(39,174,96,.2);}
+.btn-i{background:rgba(36,113,163,.1);border:1px solid rgba(36,113,163,.28);color:#5ba8d4;}
+.btn-i:hover{background:rgba(36,113,163,.2);}
+.btn-xs{padding:5px 11px;font-size:10px;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.tl{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.frow{display:grid;gap:13px;margin-bottom:13px;}
+.c2{grid-template-columns:1fr 1fr;}.c3{grid-template-columns:1fr 1fr 1fr;}
+.fg label{display:block;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-bottom:6px;}
+.fi2,.fsel,.ftxt{width:100%;background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:8px;padding:10px 13px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:300;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s;}
+.fsel{-webkit-appearance:none;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='rgba(200,146,42,0.4)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:10px;padding-right:30px;}
+.fsel option{background:#1a160f;}.ftxt{resize:vertical;min-height:75px;}
+.fi2:focus,.fsel:focus,.ftxt:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,146,42,0.09);}
+.fi2::placeholder,.ftxt::placeholder{color:var(--dim);}
+
+.mo{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px;}
+.mo.open{display:flex;}
+.md{width:min(600px,97vw);background:rgba(16,13,9,.99);border:1px solid var(--border);border-radius:17px;padding:28px;box-shadow:var(--shadow);animation:up .22s ease;max-height:92vh;overflow-y:auto;}
+.md-wide{width:min(780px,97vw)!important;}
+.md-slip{width:min(440px,97vw)!important;}
+.mt{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.ms{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.mf{display:flex;justify-content:flex-end;gap:9px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+
+.tw{position:fixed;top:72px;right:18px;z-index:1000;display:flex;flex-direction:column;gap:7px;}
+.toast{background:rgba(16,13,9,.98);border-radius:9px;padding:12px 16px;font-size:13px;border-left:3px solid var(--gold);box-shadow:0 8px 28px rgba(0,0,0,.6);animation:sin .28s ease;min-width:230px;max-width:330px;color:var(--text);font-weight:300;}
+.toast.ok{border-left-color:var(--green);}
+.toast.err{border-left-color:var(--red);}
+.toast.info{border-left-color:var(--blue);}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(200,146,42,0.18);border-radius:3px;}
+
+#client-screen{flex-direction:column;}
+.c-nav{width:100%;height:62px;background:rgba(13,11,9,.98);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:200;}
+.c-brand{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;background:linear-gradient(135deg,var(--gold-l),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.c-body{flex:1;display:flex;gap:0;}
+.c-main{flex:1;overflow-y:auto;max-height:calc(100vh - 62px);padding:30px 26px;}
+.c-cart{width:310px;min-width:310px;background:rgba(13,11,9,.92);border-left:1px solid var(--border);position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;padding:22px 20px;display:flex;flex-direction:column;}
+
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:28px 26px;margin-bottom:26px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(200,146,42,0.1),transparent 70%);}
+.hero-title{font-family:'Playfair Display',serif;font-size:34px;font-weight:900;line-height:1.1;margin-bottom:6px;}
+.hero-sub{font-size:13px;color:var(--muted);font-weight:300;margin-bottom:16px;}
+.pickup-tag{display:inline-flex;align-items:center;gap:7px;background:rgba(36,113,163,.12);border:1px solid rgba(36,113,163,.3);border-radius:7px;padding:7px 13px;font-size:12px;color:#5ba8d4;font-weight:500;}
+.cat-title{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;color:var(--gold-l);margin:26px 0 13px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:13px;margin-bottom:6px;}
+
+.mc{background:var(--card);border:1px solid var(--border);border-radius:15px;overflow:hidden;cursor:pointer;transition:all .22s;position:relative;}
+.mc:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 14px 36px rgba(0,0,0,.5);}
+.mc.inCart{border-color:rgba(39,174,96,.45);box-shadow:0 0 0 1px rgba(39,174,96,.18);}
+.mc-img{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:var(--bg3);}
+.mc-img img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
+.mc:hover .mc-img img{transform:scale(1.05);}
+.mc-img-ph{font-size:52px;opacity:.6;}
+.mc-in-badge{position:absolute;top:9px;right:9px;background:rgba(39,174,96,.85);color:#fff;font-size:9px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;backdrop-filter:blur(4px);}
+.mc-body{padding:13px 14px;}
+.mc-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px;line-height:1.3;}
+.mc-desc{font-size:11px;color:var(--dim);line-height:1.5;margin-bottom:9px;}
+.mc-footer{display:flex;align-items:center;justify-content:space-between;}
+.mc-price{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold-l);}
+.qc{display:flex;align-items:center;gap:7px;}
+.qb{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .18s;}
+.qb:hover{border-color:var(--gold);color:var(--gold);}
+.qb.add{border-color:rgba(200,146,42,.4);color:var(--gold);}
+.qn{font-size:14px;font-weight:600;color:var(--text);min-width:20px;text-align:center;}
+
+.po{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.82);backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:20px;}
+.po.open{display:flex;}
+.pd{width:min(800px,98vw);background:rgba(16,13,9,.99);border:1px solid var(--border);border-radius:20px;overflow:hidden;animation:up .28s ease;display:flex;max-height:90vh;position:relative;}
+.pd-img{width:340px;min-width:340px;display:flex;align-items:center;justify-content:center;background:var(--bg3);position:relative;flex-shrink:0;overflow:hidden;}
+.pd-img img{width:100%;height:100%;object-fit:cover;}
+.pd-img-ph{font-size:90px;opacity:.5;}
+.pd-body{flex:1;padding:30px;overflow-y:auto;display:flex;flex-direction:column;}
+.pd-name{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:var(--text);margin-bottom:5px;line-height:1.2;}
+.pd-price{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;color:var(--gold-l);margin-bottom:14px;}
+.pd-desc{font-size:14px;color:var(--muted);font-weight:300;line-height:1.7;margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:18px;}
+.pd-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-size:11px;color:var(--muted);margin:3px 3px 3px 0;}
+.pd-qty{display:flex;align-items:center;gap:13px;margin:18px 0;}
+.pd-qb{width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:none;color:var(--text);cursor:pointer;font-size:19px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.pd-qb:hover{border-color:var(--gold);color:var(--gold);}
+.pd-qv{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--text);min-width:34px;text-align:center;}
+.pd-add{margin-top:auto;padding:14px;background:linear-gradient(135deg,var(--gold),#9a6f1e);border:none;border-radius:11px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#1a0e00;cursor:pointer;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 20px rgba(200,146,42,0.38);transition:all .2s;}
+.pd-add:hover{box-shadow:0 8px 28px rgba(200,146,42,0.52);}
+.pd-close{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:17px;transition:all .2s;z-index:10;}
+.pd-close:hover{background:rgba(192,57,43,.18);color:#e07060;}
+
+.cart-h{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:15px;}
+.ci{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid rgba(200,146,42,0.06);}
+.ci:last-child{border-bottom:none;}
+.ci-info{flex:1;}
+.ci-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.ci-sub{font-size:11px;color:var(--dim);}
+.ci-price{font-family:'Playfair Display',serif;font-size:15px;color:var(--gold-l);white-space:nowrap;}
+.ct-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--border);margin-top:7px;}
+.ct-lbl{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+.ct-val{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--gold-l);}
+.chk-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),#9a6f1e);border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#1a0e00;cursor:pointer;box-shadow:0 6px 20px rgba(200,146,42,0.38);transition:all .2s;position:relative;overflow:hidden;}
+.chk-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.1),transparent 50%);}
+.chk-btn:hover{box-shadow:0 8px 28px rgba(200,146,42,0.52);}
+.my-orders{margin-top:18px;border-top:1px solid var(--border);padding-top:14px;}
+.mo-card{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:9px;padding:11px;margin-bottom:7px;}
+.mo-num{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;}
+
+.slip{font-family:'Courier New',monospace;background:#fff;color:#111;border-radius:3px;padding:22px 18px;font-size:11.5px;line-height:1.75;position:relative;}
+.slip-teeth{display:block;height:10px;background:repeating-linear-gradient(90deg,#fff 0,#fff 7px,#e8e8e8 7px,#e8e8e8 14px);margin:0 -18px 14px;}
+.slip-teeth.btm{margin:14px -18px 0;}
+.slip-logo{text-align:center;font-weight:900;font-size:17px;letter-spacing:3px;margin-bottom:2px;}
+.slip-store{text-align:center;font-size:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed #ccc;color:#444;}
+.slip-line{display:flex;justify-content:space-between;gap:8px;}
+.slip-sep{border:none;border-top:1px dashed #bbb;margin:7px 0;}
+.slip-sec{font-weight:700;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;margin:9px 0 3px;}
+.slip-big{text-align:center;font-size:26px;font-weight:900;letter-spacing:4px;margin:12px 0 3px;padding:9px;background:#f5f5f5;border-radius:3px;}
+.slip-bc{text-align:center;font-size:9px;letter-spacing:7px;color:#666;margin-top:2px;}
+.slip-st{text-align:center;padding:7px;border-radius:3px;font-weight:700;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;margin:9px 0;}
+.slip-st.paid{background:#e8f5e9;color:#2e7d32;}
+.slip-st.pending{background:#fff8e1;color:#e65100;}
+
+.prog{display:flex;align-items:center;margin:14px 0;}
+.ps2{flex:1;text-align:center;}
+.pd2{width:32px;height:32px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--border);background:rgba(255,255,255,.02);color:var(--dim);transition:all .3s;}
+.ps2.done .pd2{background:rgba(39,174,96,.18);border-color:rgba(39,174,96,.55);color:#5dbd80;}
+.ps2.act .pd2{background:rgba(200,146,42,.18);border-color:var(--gold);color:var(--gold-l);}
+.pl{flex:0 0 28px;height:2px;background:var(--border);margin-bottom:19px;transition:background .3s;}
+.pl.done{background:rgba(39,174,96,.45);}
+.pl2{font-size:9px;color:var(--dim);letter-spacing:.5px;}
+.ps2.done .pl2,.ps2.act .pl2{color:var(--muted);}
+
+/* Enhanced Kitchen Display Styles */
+.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:20px;}
+.kc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;transition:all .2s;position:relative;}
+.kc:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.3);}
+.kc.pickup{border-left:4px solid var(--blue);}
+.kc.dinein{border-left:4px solid var(--gold);}
+.kc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.kc-order-num{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--gold-l);}
+.kc-type{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border-radius:20px;}
+.kc-type.pickup{background:rgba(36,113,163,.15);color:#5ba8d4;border:1px solid rgba(36,113,163,.3);}
+.kc-type.dinein{background:rgba(200,146,42,.15);color:var(--gold-l);border:1px solid var(--border);}
+.kc-customer{font-size:13px;color:var(--muted);margin-bottom:10px;}
+.kc-customer strong{color:var(--text);}
+.kc-time{font-size:10px;color:var(--dim);margin-bottom:15px;}
+.kc-station-group{margin-bottom:15px;background:rgba(255,255,255,.02);border-radius:12px;padding:12px;}
+.kc-station-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-l);margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid rgba(200,146,42,.2);}
+.kc-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(200,146,42,.06);}
+.kc-item:last-child{border-bottom:none;}
+.kc-item-name{font-size:13px;color:var(--text);}
+.kc-item-qty{font-size:13px;font-weight:600;color:var(--gold-l);}
+.kc-item-price{font-size:12px;color:var(--dim);}
+.kc-total{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-weight:700;}
+.kc-actions{display:flex;gap:10px;margin-top:15px;}
+.kc-status-badge{position:absolute;top:15px;right:15px;font-size:9px;padding:3px 8px;border-radius:20px;}
+.kc-status-badge.preparation{background:rgba(200,146,42,.15);color:var(--gold-l);}
+.kc-status-badge.ready{background:rgba(39,174,96,.15);color:#5dbd80;animation:pulse 1.5s infinite;}
+
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.6;}}
+
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:15px;}
+.pk-tile{border-radius:13px;padding:20px;text-align:center;border:1px solid var(--border);background:rgba(255,255,255,.02);cursor:pointer;transition:all .2s;}
+.pk-tile:hover{transform:translateY(-2px);border-color:var(--border2);}
+.pk-tile.ready{border-color:rgba(39,174,96,.48);background:rgba(39,174,96,.07);animation:glowPulse 2s infinite;}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(39,174,96,.3);}50%{box-shadow:0 0 0 10px rgba(39,174,96,0);}}
+.pk-num{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;margin-bottom:5px;color:var(--gold-l);}
+.pk-customer{font-size:12px;color:var(--muted);margin-bottom:5px;}
+.pk-status{font-size:10px;margin-top:8px;}
+
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:11px;}
+.tt{border-radius:11px;padding:16px;text-align:center;border:1px solid var(--border);cursor:pointer;transition:all .2s;}
+.tt:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.4);}
+.tt.free{background:rgba(39,174,96,.06);}
+.tt.reserved{background:rgba(36,113,163,.06);}
+.tt.occupied{background:rgba(200,146,42,.06);}
+.tt-n{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;}
+.tt-c{font-size:10px;color:var(--dim);margin-top:2px;}
+
+@media(max-width:820px){
+  .sidebar{display:none;}.content{padding:16px;}
+  .frow.c2,.frow.c3{grid-template-columns:1fr;}
+  .pd{flex-direction:column;}.pd-img{width:100%;min-width:unset;height:180px;}
+  .c-cart{width:100%;position:relative;height:auto;border-left:none;border-top:1px solid var(--border);}
+  .c-body{flex-direction:column;}
+  .kc-grid{grid-template-columns:1fr;}
+}
+
+#reset-screen{align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:32px 20px;}
+.reset-step{display:none;}.reset-step.active{display:block;}
+.pw-strength{height:3px;border-radius:2px;margin-top:5px;transition:all .3s;background:var(--border);}
+.pw-strength.weak{background:var(--red);width:33%;}
+.pw-strength.medium{background:#e8943a;width:66%;}
+.pw-strength.strong{background:var(--green);width:100%;}
+.pw-strength-lbl{font-size:9px;color:var(--dim);margin-top:3px;letter-spacing:.5px;}
+.forgot-link{font-size:11px;color:var(--dim);cursor:pointer;text-align:right;display:block;margin-top:-6px;margin-bottom:10px;transition:color .2s;}
+.forgot-link:hover{color:var(--gold);}
+.reset-icon{font-size:42px;text-align:center;margin-bottom:10px;}
+.reset-success{text-align:center;padding:10px 0;}
+
+.cust-tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:10px;}
+.cust-tab{background:none;border:none;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;padding:8px 18px;border-radius:30px;cursor:pointer;color:var(--muted);transition:all .2s;}
+.cust-tab.active{background:rgba(200,146,42,.12);color:var(--gold-l);}
+.order-history-card{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;transition:all .2s;}
+.order-history-card:hover{border-color:var(--border2);background:rgba(255,255,255,.01);}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="noise"></div>
+<div class="tw" id="tw"></div>
+<div class="mo" id="mo"><div class="md" id="mc"></div></div>
+<div class="po" id="po">
+  <div class="pd" id="pd" style="position:relative">
+    <button class="pd-close" onclick="closePD()">✕</button>
+    <div class="pd-img" id="pd-img-wrap">
+      <div class="pd-img-ph" id="pd-ph"></div>
+      <img id="pd-img" src="" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">
+    </div>
+    <div class="pd-body">
+      <div class="pd-name" id="pd-name"></div>
+      <div class="pd-price" id="pd-price"></div>
+      <div class="pd-desc" id="pd-desc"></div>
+      <div id="pd-tags"></div>
+      <div class="pd-qty">
+        <button class="pd-qb" onclick="pdQ(-1)">−</button>
+        <div class="pd-qv" id="pd-qv">1</div>
+        <button class="pd-qb" onclick="pdQ(1)">+</button>
+      </div>
+      <button class="pd-add" onclick="pdAdd()">
+        <span>Add to Order</span><span id="pd-total">R 0</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="screen active" id="login-screen">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;padding:28px 0;">
+    <div class="lw">
+      <div class="l-logo">
+        <div class="l-name">The Grand Branch</div>
+        <div class="l-tag">Restaurant Management System</div>
+        <div class="l-divider"></div>
+      </div>
+      <div class="tabs" id="ltabs">
+        <button class="tab on" onclick="lTab('staff')">Staff Login</button>
+        <button class="tab" onclick="lTab('client')">Customer Portal</button>
+      </div>
+      <div id="sf">
+        <div class="fi">
+          <svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <input id="su" type="text" placeholder="Username" autocomplete="off">
+        </div>
+        <div class="fi">
+          <svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          <input id="sp" type="password" placeholder="Password">
+          <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" onclick="tpw('sp')"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div class="l-err" id="se">Incorrect username or password.</div>
+        <button class="l-btn" onclick="doSL()">Sign In</button>
+      </div>
+      <div id="cf" style="display:none">
+        <div class="l-hint" id="ch">Sign in to browse the menu and place a pickup order</div>
+        <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><input id="cu" type="text" placeholder="Username" autocomplete="off"></div>
+        <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="cp" type="password" placeholder="Password"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" onclick="tpw('cp')"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div id="crf" style="display:none">
+          <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input id="cn" type="text" placeholder="Full Name"></div>
+          <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.6 19.79 19.79 0 0 1 1.61 5 2 2 0 0 1 3.59 3h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 10.91a16 16 0 0 0 5.61 5.61l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><input id="cph" type="text" placeholder="Phone number"></div>
+          <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><input id="ceml" type="email" placeholder="Email Address (required for reset)"></div>
+        </div>
+        <div class="l-err" id="ce">Incorrect username or password.</div>
+        <button class="l-btn" id="clbtn" onclick="doCL()">Sign In</button>
+        <span class="forgot-link" id="cforgot" onclick="showForgot('client')" style="display:none">Forgot your password?</span>
+        <span class="l-link" id="clt" onclick="tReg()">New customer? Create a free account</span>
+      </div>
+    </div>
+    <div class="creds">
+      <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);opacity:.75;margin-bottom:6px">Default Staff Logins</div>
+      <span class="cr">Receptionist</span>: smokoena / pass &nbsp;·&nbsp; <span class="cr">Waiter</span>: jdlamini / pass<br>
+      <span class="cr">Chef</span>: rkumar / pass &nbsp;·&nbsp; <span class="cr">Manager</span>: abotha / pass<br>
+      <span style="opacity:.55;font-size:10px">Customer demo: demo / demo</span>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="app-screen">
+  <div class="topbar">
+    <div class="tb-brand">The Grand Branch</div>
+    <div class="tb-right">
+      <button class="nb" id="nb" onclick="showNotif()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="nb-pip" id="nbp" style="display:none"></div></button>
+      <span class="tb-badge" id="tbrole">Manager</span>
+      <span class="tb-name" id="tbname">Admin</span>
+      <button class="btn-sm" onclick="doSO()">Sign Out</button>
+    </div>
+  </div>
+  <div class="app-body">
+    <div class="sidebar" id="sb"></div>
+    <div class="content" id="ca"></div>
+  </div>
+</div>
+
+<div class="screen" id="client-screen">
+  <div style="width:100%;flex-direction:column;display:flex;min-height:100vh;">
+    <div class="c-nav">
+      <div class="c-brand">The Grand Branch</div>
+      <div style="display:flex;align-items:center;gap:11px">
+        <span style="font-size:13px;color:var(--muted)" id="cnn"></span>
+        <span class="b bonl">Customer</span>
+        <button class="btn-sm" onclick="doCO()">Sign Out</button>
+      </div>
+    </div>
+    <div class="c-body">
+      <div class="c-main" id="cmain"></div>
+      <div class="c-cart" id="ccart"></div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="reset-screen">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;padding:28px 0;">
+    <div class="lw">
+      <div class="l-logo">
+        <div class="l-name">The Grand Branch</div>
+        <div class="l-tag">Password Reset</div>
+        <div class="l-divider"></div>
+      </div>
+      <div class="reset-step active" id="rst-1">
+        <div class="reset-icon">🔐</div>
+        <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:20px;line-height:1.7">Enter the email address linked to your account.<br>We'll send you a secure reset link.</div>
+        <div id="rst-type-badge" style="text-align:center;margin-bottom:14px"></div>
+        <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><input id="rst-email" type="email" placeholder="your@email.com" autocomplete="email"></div>
+        <div class="l-err" id="rst-err1"></div>
+        <button class="l-btn" onclick="sendResetLink()">Send Reset Link</button>
+        <span class="l-link" onclick="backToLogin()">← Back to login</span>
+      </div>
+      <div class="reset-step" id="rst-2">
+        <div class="reset-success"><div style="font-size:56px;margin-bottom:14px">📧</div><div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px">Check your inbox</div><div style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:18px">A password reset link has been sent to<br><strong id="rst-sent-email" style="color:var(--gold-l)"></strong><br><br>The link expires in <strong style="color:var(--text)">1 hour</strong>. Check your spam folder if you don't see it.</div><div style="background:rgba(200,146,42,.06);border:1px solid var(--border);border-radius:9px;padding:13px;font-size:11px;color:var(--dim);line-height:1.8;text-align:left"><strong style="color:var(--muted)">Didn't receive the email?</strong><br>• Check your spam / junk folder<br>• Make sure you used the correct email<br>• Wait a minute and try again</div></div>
+        <button class="l-btn" style="margin-top:16px" onclick="backToLogin()">Back to Login</button>
+        <span class="l-link" onclick="rst1Again()">Try a different email</span>
+      </div>
+      <div class="reset-step" id="rst-3">
+        <div class="reset-icon">🔑</div>
+        <div style="font-size:13px;color:var(--muted);text-align:center;margin-bottom:20px;line-height:1.7">Choose a strong new password.<br><span style="font-size:11px;color:var(--dim)">Min. 8 characters · at least 1 letter · at least 1 number</span></div>
+        <div id="rst-user-info" style="background:rgba(200,146,42,.06);border:1px solid var(--border);border-radius:8px;padding:10px 13px;margin-bottom:14px;font-size:12px;color:var(--muted)"></div>
+        <div class="fi"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="rst-pw1" type="password" placeholder="New password" oninput="checkPwStrength()" autocomplete="new-password"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" onclick="tpw('rst-pw1')"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="pw-strength" id="pw-bar"></div><div class="pw-strength-lbl" id="pw-lbl"></div>
+        <div class="fi" style="margin-top:10px"><svg class="fi-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="rst-pw2" type="password" placeholder="Confirm new password" autocomplete="new-password"><svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" onclick="tpw('rst-pw2')"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="l-err" id="rst-err3"></div>
+        <button class="l-btn" style="margin-top:4px" onclick="doResetPassword()">Set New Password</button>
+      </div>
+      <div class="reset-step" id="rst-4">
+        <div class="reset-success"><div style="font-size:56px;margin-bottom:14px">✅</div><div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--text);margin-bottom:8px">Password Updated!</div><div style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:18px">Your password has been successfully reset.<br>You can now sign in with your new password.</div></div>
+        <button class="l-btn" onclick="backToLogin()">Sign In Now</button>
+      </div>
+      <div class="reset-step" id="rst-5">
+        <div class="reset-success"><div style="font-size:56px;margin-bottom:14px">⚠️</div><div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:#e07060;margin-bottom:8px">Link Expired</div><div style="font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:18px">This reset link has <strong style="color:#e07060">expired or already been used</strong>.<br>Reset links are valid for 1 hour.</div></div>
+        <button class="l-btn" onclick="showForgot('staff')">Request New Link</button>
+        <span class="l-link" onclick="backToLogin()">← Back to login</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Supabase Configuration
+const SUPA_URL = 'https://esljgtidtybyuyuopnyw.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzbGpndGlkdHlieXV5dW9wbnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMDk5MDYsImV4cCI6MjA5MDg4NTkwNn0.x_khiFJQe7PoEKjGD8JQPZZvoF4spmpyZM0h9uthDWM';
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+const EJS = { publicKey: 'cXmLIJc_yY2MykTkp', serviceId: 'service_ji890hc', templateId: 'template_h29gk08' };
+const APP_URL = window.location.href.split('?')[0];
+let resetUserType = 'staff';
+let resetTokenRow = null;
+
+let DB = { staffUsers: [], clients: [], tables: [], reservations: [], menuCategories: [], menuItems: [], orders: [], orderItems: [], bills: [], billItems: [], eftSettings: {}, orderCounter: 10 };
+
+function allItems() { return DB.menuItems.map(i=>({id:i.legacy_id||i.id,_uuid:i.id,name:i.name,price:parseFloat(i.price),desc:i.description||'',station:i.station,tags:i.tags||[],allergens:i.allergens||'',cals:i.calories||'',img:i.image_data||null,category_id:i.category_id})); }
+function findItem(id) { return allItems().find(x => x.id == id); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function nowTime() { const n=new Date(); return`${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`; }
+function orderTotal(o) { return (o.items||[]).reduce((s,it) => s + parseFloat(it.price)*it.qty, 0); }
+function fmtR(n) { return `R ${Number(n).toLocaleString('en-ZA')}`; }
+function show(id) { document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id)); }
+function statusClass(s) { return (s||'').replace(/-/g,'').toLowerCase(); }
+function toast(msg, type='') { const w=document.getElementById('tw'); const t=document.createElement('div'); t.className=`toast ${type}`; t.textContent=msg; w.appendChild(t); setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},4200); }
+function openM(html, cls='') { const mc=document.getElementById('mc'); mc.className='md '+cls; mc.innerHTML=html; document.getElementById('mo').classList.add('open'); }
+function closeM() { document.getElementById('mo').classList.remove('open'); }
+document.getElementById('mo').addEventListener('click', e=>{if(e.target===document.getElementById('mo'))closeM();});
+document.getElementById('po').addEventListener('click', e=>{if(e.target===document.getElementById('po'))closePD();});
+
+function showLoader(msg='Loading…') { let el = document.getElementById('_loader'); if (!el) { el = document.createElement('div'); el.id = '_loader'; el.className = 'loader-overlay'; el.innerHTML = `<div class="loader-ring"></div><div class="loader-txt" id="_ltxt">${msg}</div>`; document.body.appendChild(el); } else { document.getElementById('_ltxt').textContent = msg; el.style.display = 'flex'; } }
+function hideLoader() { const el = document.getElementById('_loader'); if (el) el.style.display = 'none'; }
+
+async function loadAll() {
+  showLoader('Connecting to database…');
+  try {
+    const [{ data: staffUsers }, { data: clients }, { data: tables }, { data: reservations }, { data: menuCategories }, { data: menuItems }, { data: orders }, { data: orderItems }, { data: bills }, { data: billItems }, { data: eftSettings }, { data: counter }] = await Promise.all([
+      sb.from('staff_users').select('*').order('name'), sb.from('clients').select('*').order('name'), sb.from('restaurant_tables').select('*').order('num'), sb.from('reservations').select('*').order('date').order('time'), sb.from('menu_categories').select('*').order('sort_order'), sb.from('menu_items').select('*').order('legacy_id'), sb.from('orders').select('*').order('created_at', { ascending: false }), sb.from('order_items').select('*'), sb.from('bills').select('*').order('created_at', { ascending: false }), sb.from('bill_items').select('*'), sb.from('eft_settings').select('*').limit(1), sb.from('order_counter').select('*').eq('id', 1).limit(1)
+    ]);
+    DB.staffUsers = staffUsers || []; DB.clients = clients || []; DB.tables = tables || []; DB.reservations = reservations || []; DB.menuCategories = menuCategories || []; DB.menuItems = menuItems || []; DB.orders = orders || []; DB.orderItems = orderItems || []; DB.bills = bills || []; DB.billItems = billItems || []; DB.eftSettings = (eftSettings && eftSettings[0]) || {}; DB.orderCounter = (counter && counter[0]) ? counter[0].value : 10;
+    DB.orders.forEach(o => { o.items = DB.orderItems.filter(it => it.order_id === o.id).map(it => ({ name: it.name, qty: it.qty, price: parseFloat(it.price), station: it.station })); });
+    DB.bills.forEach(b => { b.items = DB.billItems.filter(bi => bi.bill_id === b.id); });
+  } catch(e) { toast('Database connection error: ' + e.message, 'err'); console.error(e); }
+  hideLoader();
+}
+
+async function nextOC() { DB.orderCounter++; await sb.from('order_counter').update({ value: DB.orderCounter }).eq('id', 1); return DB.orderCounter; }
+
+let CU = null, CC = null, cart = {}, regMode = false;
+let pdItem = null, pdQty = 1;
+
+function lTab(t) { document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',(t==='staff'&&i===0)||(t==='client'&&i===1))); document.getElementById('sf').style.display=t==='staff'?'block':'none'; document.getElementById('cf').style.display=t==='client'?'block':'none'; const cforgot = document.getElementById('cforgot'); if(cforgot) cforgot.style.display = (t==='client' && !regMode) ? 'block' : 'none'; }
+function tpw(id) { const i=document.getElementById(id); i.type=i.type==='password'?'text':'password'; }
+function tReg() { regMode=!regMode; document.getElementById('crf').style.display=regMode?'block':'none'; document.getElementById('clbtn').textContent=regMode?'Create Account':'Sign In'; document.getElementById('clt').textContent=regMode?'Already have an account? Sign in':'New customer? Create a free account'; document.getElementById('ch').textContent=regMode?'Create your customer account to order online':'Sign in to browse the menu and place a pickup order'; const cforgot = document.getElementById('cforgot'); if(cforgot) cforgot.style.display = regMode ? 'none' : 'block'; }
+
+async function doSL() { const u = document.getElementById('su').value.trim(); const p = document.getElementById('sp').value; const err = document.getElementById('se'); showLoader('Signing in…'); const { data } = await sb.from('staff_users').select('*').eq('username', u).eq('password', p).limit(1); hideLoader(); if (!data || !data.length) { err.style.display='block'; return; } err.style.display='none'; CU = { ...data[0], role: data[0].role }; bootApp(); }
+async function doCL() { const u = document.getElementById('cu').value.trim(); const p = document.getElementById('cp').value; const err = document.getElementById('ce'); showLoader(regMode ? 'Creating account…' : 'Signing in…'); if (regMode) { const n = document.getElementById('cn').value.trim(); const ph = document.getElementById('cph').value.trim(); const eml = document.getElementById('ceml').value.trim().toLowerCase(); if (!u || !p || !n) { hideLoader(); err.textContent='Please fill in all fields.'; err.style.display='block'; return; } if (!eml) { hideLoader(); err.textContent='Email address is required for password recovery.'; err.style.display='block'; return; } const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/; if (!emailRx.test(eml)) { hideLoader(); err.textContent='Please enter a valid email address.'; err.style.display='block'; return; } const { data: exU } = await sb.from('clients').select('id').eq('username', u).limit(1); if (exU && exU.length) { hideLoader(); err.textContent='Username already taken.'; err.style.display='block'; return; } const { data: exE } = await sb.from('clients').select('id').eq('email', eml).limit(1); if (exE && exE.length) { hideLoader(); err.textContent='Email already registered. Please use a different email or sign in.'; err.style.display='block'; return; } const { data: nc, error } = await sb.from('clients').insert({ name: n, username: u, password: p, phone: ph, email: eml }).select().single(); if (error) { hideLoader(); err.textContent='Registration failed.'; err.style.display='block'; return; } DB.clients.push(nc); CC = nc; } else { const { data } = await sb.from('clients').select('*').eq('username', u).eq('password', p).limit(1); if (!data || !data.length) { hideLoader(); err.textContent='Incorrect username or password.'; err.style.display='block'; return; } CC = data[0]; } hideLoader(); err.style.display='none'; cart = {}; bootClient(); }
+function doSO() { CU=null; show('login-screen'); document.getElementById('su').value=''; document.getElementById('sp').value=''; }
+function doCO() { CC=null; cart={}; show('login-screen'); }
+
+const rNav = { receptionist:[{s:'Operations'},{id:'dashboard',l:'Dashboard',ic:'grid'},{id:'tables',l:'Tables',ic:'layout'},{id:'reservations',l:'Reservations',ic:'cal'}], waiter:[{s:'Operations'},{id:'dashboard',l:'Dashboard',ic:'grid'},{id:'orders',l:'Orders',ic:'clip'},{id:'billing',l:'Billing',ic:'card'},{id:'menu-view',l:'Menu',ic:'book'},{id:'pickup-board',l:'Pickup Board',ic:'box'}], chef:[{s:'Kitchen'},{id:'dashboard',l:'Dashboard',ic:'grid'},{id:'kitchen',l:'Kitchen Display',ic:'flame'},{id:'menu-view',l:'Menu Reference',ic:'book'}], manager:[{s:'Operations'},{id:'dashboard',l:'Dashboard',ic:'grid'},{id:'tables',l:'Tables',ic:'layout'},{id:'reservations',l:'Reservations',ic:'cal'},{id:'orders',l:'Orders',ic:'clip'},{id:'billing',l:'Billing',ic:'card'},{id:'pickup-board',l:'Pickup Board',ic:'box'},{s:'Management'},{id:'menu',l:'Menu Management',ic:'book'},{id:'staff',l:'Staff',ic:'users'},{id:'clients',l:'Clients',ic:'users'},{id:'analytics',l:'Analytics',ic:'chart'}], };
+const svgs = { grid:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`, layout:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>`, cal:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`, clip:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`, card:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>`, book:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`, box:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`, flame:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`, users:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>`, chart:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>` };
+
+function bootApp() { show('app-screen'); document.getElementById('tbrole').textContent = cap(CU.role); document.getElementById('tbname').textContent = CU.name; updNP(); buildSB(); nav('dashboard'); }
+function bootClient() { show('client-screen'); document.getElementById('cnn').textContent = CC.name; renderCustomerDashboard(); }
+
+function updNP() { const r = DB.orders.filter(o=>o.type==='pickup'&&o.status==='ready-for-pickup').length; document.getElementById('nbp').style.display = r>0 ? 'block' : 'none'; }
+async function showNotif() { await reloadOrders(); const r = DB.orders.filter(o=>o.type==='pickup'&&o.status==='ready-for-pickup').length; toast(`${r} pickup order(s) ready for collection.`, 'info'); }
+function buildSB() { const navItems = rNav[CU.role] || []; document.getElementById('sb').innerHTML = navItems.map(x => { if (x.s) return `<div class="ns">${x.s}</div>`; return `<div class="ni" data-id="${x.id}" onclick="nav('${x.id}')">${svgs[x.ic]||''}<span>${x.l}</span></div>`; }).join(''); }
+let CV = ''; function nav(id) { CV = id; document.querySelectorAll('.ni').forEach(el=>el.classList.toggle('on',el.dataset.id===id)); const ca = document.getElementById('ca'); ca.innerHTML = ''; if (V[id]) V[id](ca); else ca.innerHTML = `<div class="panel"><div class="pt">${id}</div><p style="color:var(--dim)">Coming soon.</p></div>`; }
+
+async function reloadOrders() { const { data: orders } = await sb.from('orders').select('*').order('created_at', { ascending: false }); const { data: orderItems } = await sb.from('order_items').select('*'); DB.orders = orders || []; DB.orderItems = orderItems || []; DB.orders.forEach(o => { o.items = DB.orderItems.filter(it=>it.order_id===o.id).map(it=>({name:it.name,qty:it.qty,price:parseFloat(it.price),station:it.station})); }); updNP(); }
+async function reloadTables() { const { data } = await sb.from('restaurant_tables').select('*').order('num'); if (data) DB.tables = data; }
+async function reloadReservations() { const { data } = await sb.from('reservations').select('*').order('date').order('time'); if (data) DB.reservations = data; }
+async function reloadBills() { const { data: bills } = await sb.from('bills').select('*').order('created_at', { ascending: false }); const { data: billItems } = await sb.from('bill_items').select('*'); DB.bills = bills || []; DB.billItems = billItems || []; DB.bills.forEach(b => { b.items = DB.billItems.filter(bi=>bi.bill_id===b.id); }); }
+async function reloadMenu() { const { data: items } = await sb.from('menu_items').select('*').order('legacy_id'); if (items) DB.menuItems = items; }
+async function reloadClients() { const { data } = await sb.from('clients').select('*').order('name'); if (data) DB.clients = data; }
+async function reloadStaff() { const { data } = await sb.from('staff_users').select('*').order('name'); if (data) DB.staffUsers = data; }
+
+function menuMap() {
+    const map = {};
+    DB.menuCategories.forEach(cat => {
+        const items = DB.menuItems.filter(i => i.category_id === cat.id)
+            .map(i => ({
+                id: i.legacy_id || i.id,
+                _uuid: i.id,
+                name: i.name,
+                price: parseFloat(i.price),
+                desc: i.description || '',
+                station: i.station,
+                tags: i.tags || [],
+                allergens: i.allergens || '',
+                cals: i.calories || '',
+                img: i.image_data || null,
+                category_id: i.category_id
+            }));
+        if (items.length) {
+            map[cat.name] = items;
+        }
+    });
+    return map;
+}
+
+// Customer Dashboard Functions
+let activeCustTab = 'menu';
+
+function renderCustomerDashboard() {
+  const container = document.getElementById('cmain');
+  container.innerHTML = `
+    <div class="hero">
+      <div class="hero-title">Welcome back, ${CC.name.split(' ')[0]}</div>
+      <div class="hero-sub">Order online for pickup or track your recent orders</div>
+      <div class="pickup-tag">📍 The Grand Branch, Durban · 15–30 min wait</div>
+    </div>
+    <div class="cust-tabs">
+      <button class="cust-tab ${activeCustTab === 'menu' ? 'active' : ''}" onclick="switchCustTab('menu')">🍽️ Menu</button>
+      <button class="cust-tab ${activeCustTab === 'cart' ? 'active' : ''}" onclick="switchCustTab('cart')">🛒 Cart (${Object.values(cart).filter(x=>x.qty>0).length})</button>
+      <button class="cust-tab ${activeCustTab === 'history' ? 'active' : ''}" onclick="switchCustTab('history')">📋 Order History</button>
+    </div>
+    <div id="cust-tab-content"></div>
+  `;
+  switchCustTab(activeCustTab);
+}
+
+function switchCustTab(tab) {
+  activeCustTab = tab;
+  document.querySelectorAll('.cust-tab').forEach((btn, i) => {
+    btn.classList.toggle('active', (tab === 'menu' && i === 0) || (tab === 'cart' && i === 1) || (tab === 'history' && i === 2));
+  });
+  if (tab === 'menu') renderMenuOnly();
+  else if (tab === 'cart') renderCartOnly();
+  else if (tab === 'history') renderOrderHistory();
+}
+
+function catEmoji(sec) { 
+  const m = {
+    'Starters': '🥗', 
+    'Mains — Grill': '🔥', 
+    'Mains — Traditional': '🫕', 
+    'Sides': '🍟', 
+    'Desserts': '🍮', 
+    'Beverages': '☕'
+  }; 
+  return m[sec] || '🍽'; 
+}
+
+function renderMenuOnly() {
+  const mm = menuMap();
+  const contentDiv = document.getElementById('cust-tab-content');
+  if (!contentDiv) return;
+  if (Object.keys(mm).length === 0) {
+    contentDiv.innerHTML = `<div class="panel"><div class="ps">Menu is being prepared. Please check back soon.</div></div>`;
+    return;
+  }
+  contentDiv.innerHTML = Object.entries(mm).map(([sec,items]) => `
+    <div class="cat-title">${catEmoji(sec)} ${sec}</div>
+    <div class="mgrid">
+      ${items.map(i => { 
+        const qty = (cart[i.id] && cart[i.id].qty) || 0;
+        return `<div class="mc ${qty > 0 ? 'inCart' : ''}" onclick="openPD(${i.id})">
+          ${qty > 0 ? `<div class="mc-in-badge">✓ ${qty} added</div>` : ''}
+          <div class="mc-img">${i.img ? `<img src="${i.img}" alt="${i.name}">` : `<div class="mc-img-ph">${catEmoji(sec)}</div>`}</div>
+          <div class="mc-body">
+            <div class="mc-name">${escapeHtml(i.name)}</div>
+            <div class="mc-desc">${escapeHtml((i.desc || '').substring(0, 60))}${(i.desc || '').length > 60 ? '...' : ''}</div>
+            <div class="mc-footer">
+              <div class="mc-price">R ${i.price}</div>
+              <div class="qc" onclick="event.stopPropagation()">
+                <button class="qb" onclick="cC(${i.id}, -1)">−</button>
+                <div class="qn">${qty}</div>
+                <button class="qb add" onclick="cC(${i.id}, 1)">+</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `).join('');
+}
+
+function renderCartOnly() {
+  const items = Object.values(cart).filter(x => x.qty > 0);
+  const total = items.reduce((s, it) => s + it.price * it.qty, 0);
+  const contentDiv = document.getElementById('cust-tab-content');
+  if (!contentDiv) return;
+  contentDiv.innerHTML = `
+    <div class="panel">
+      <div class="pt" style="font-size:18px">Your Cart</div>
+      <div class="ps">Review your items before checkout</div>
+      ${!items.length ? `<div style="text-align:center;padding:40px;color:var(--dim)">Your cart is empty. Browse the menu to add items.</div>` : `
+        ${items.map(it => `<div class="ci"><div class="ci-info"><div class="ci-name">${escapeHtml(it.name)}</div><div class="ci-sub">${it.qty}× R ${it.price}</div></div><div style="display:flex;align-items:center;gap:5px"><button class="qb" style="width:22px;height:22px;font-size:12px" onclick="cC(${it.id},-1)">−</button><button class="qb add" style="width:22px;height:22px;font-size:12px" onclick="cC(${it.id},1)">+</button><div class="ci-price">R ${it.price * it.qty}</div></div></div>`).join('')}
+        <div class="ct-row"><div class="ct-lbl">Total</div><div class="ct-val">R ${total}</div></div>
+        <div style="display:flex;gap:10px;margin-top:16px"><button class="btn btn-p" style="flex:1" onclick="chkOut()">Confirm Order →</button><button class="btn btn-g" onclick="cart={};renderCustomerDashboard();switchCustTab('cart')">Clear Cart</button></div>
+      `}
+    </div>
+  `;
+  renderCartSidebar();
+}
+
+async function renderOrderHistory() {
+  await reloadOrders();
+  const myOrders = DB.orders.filter(o => o.customer_name === CC.name && o.type === 'pickup').sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  const contentDiv = document.getElementById('cust-tab-content');
+  if (!contentDiv) return;
+  if (!myOrders.length) {
+    contentDiv.innerHTML = `<div class="panel" style="text-align:center;padding:40px;color:var(--dim)">You haven't placed any orders yet. Start by browsing the menu!</div>`;
+    return;
+  }
+  contentDiv.innerHTML = `<div class="panel"><div class="pt" style="font-size:18px">Your Order History</div><div class="ps">Track your past and current orders</div>`;
+  for (const o of myOrders) {
+    const tot = orderTotal(o);
+    const statusSteps = ['Ordered', 'In Kitchen', 'Ready', 'Completed'];
+    const stepMap = { 'pending':0, 'paid':0, 'in-preparation':1, 'ready-for-pickup':2, 'ready':2, 'completed':3, 'cancelled':-1 };
+    let curStep = stepMap[o.status] !== undefined ? stepMap[o.status] : 0;
+    if (o.status === 'cancelled') curStep = -1;
+    
+    contentDiv.innerHTML += `
+      <div class="order-history-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <div><span class="mo-num" style="font-size:18px">${o.order_num || o.id}</span> <span class="b b${statusClass(o.status)}">${o.status}</span></div>
+          <div style="font-size:11px;color:var(--dim)">${new Date(o.created_at).toLocaleDateString()} · ${o.order_time || ''}</div>
+        </div>
+        <div style="margin-bottom:10px">${(o.items || []).map(it => `<div style="font-size:12px;display:inline-block;background:rgba(255,255,255,.03);padding:2px 8px;border-radius:12px;margin:2px">${it.qty}× ${escapeHtml(it.name)}</div>`).join('')}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold-l)">${fmtR(tot)}</div>
+          <div><button class="btn btn-g btn-xs" onclick="showSlip('${o.id}')">View Slip</button></div>
+        </div>
+        ${o.status === 'ready-for-pickup' ? `<div style="margin-top:10px;background:rgba(39,174,96,.15);border-radius:8px;padding:8px;text-align:center;font-size:12px;color:var(--green)">🔔 Ready for pickup — please collect at the counter!</div>` : ''}
+        ${o.status === 'cancelled' ? `<div style="margin-top:10px;background:rgba(192,57,43,.1);border-radius:8px;padding:8px;text-align:center;font-size:12px;color:#e07060">❌ Order cancelled</div>` : (curStep >= 0 ? `<div class="prog" style="margin-top:8px">${statusSteps.map((s,i)=>`<div class="ps2 ${i<curStep?'done':i===curStep?'act':''}"><div class="pd2">${i<curStep?'✓':i+1}</div><div class="pl2">${s}</div></div>${i<statusSteps.length-1?`<div class="pl ${i<curStep?'done':''}"></div>`:''}`).join('')}</div>` : '')}
+      </div>
+    `;
+  }
+  contentDiv.innerHTML += `</div>`;
+}
+
+function renderCartSidebar() {
+  const panel = document.getElementById('ccart');
+  if (!panel) return;
+  const items = Object.values(cart).filter(x => x.qty > 0);
+  const total = items.reduce((s, it) => s + it.price * it.qty, 0);
+  panel.innerHTML = `<div class="cart-h">Your Order</div>
+  ${!items.length ? `<div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--dim);text-align:center;font-size:13px"><div style="font-size:32px;opacity:.3">🍽</div>Your cart is empty.<br><span style="font-size:11px">Browse the menu to add items.</span></div>` :
+  `<div style="flex:1;overflow-y:auto">${items.map(it => `<div class="ci"><div class="ci-info"><div class="ci-name">${escapeHtml(it.name)}</div><div class="ci-sub">${it.qty}× R ${it.price}</div></div><div style="display:flex;align-items:center;gap:5px"><button class="qb" style="width:22px;height:22px;font-size:12px" onclick="cC(${it.id},-1)">−</button><button class="qb add" style="width:22px;height:22px;font-size:12px" onclick="cC(${it.id},1)">+</button><div class="ci-price">R ${it.price * it.qty}</div></div></div>`).join('')}</div>
+  <div class="ct-row"><div class="ct-lbl">Total</div><div class="ct-val">R ${total}</div></div>
+  <button class="chk-btn" onclick="chkOut()">Confirm Order →</button>
+  <button class="btn btn-g" style="width:100%;margin-top:7px;font-size:11px" onclick="cart={};renderCustomerDashboard();switchCustTab('cart')">Clear Cart</button>`}
+  <div class="my-orders"><div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:9px">Quick Links</div><button class="btn btn-g btn-xs" style="width:100%" onclick="switchCustTab('history')">📋 My Order History</button></div>`;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+// Product Detail Functions
+let pdCur = null, pdQ2 = 1;
+
+function openPD(id) { 
+  const item = findItem(id);
+  if (!item) return;
+  pdCur = item; 
+  pdQ2 = (cart[id] && cart[id].qty) || 1; 
+  if (pdQ2 < 1) pdQ2 = 1; 
+  const sec = Object.keys(menuMap()).find(s => menuMap()[s].find(x => x.id === id)) || '';
+  const imgEl = document.getElementById('pd-img'); 
+  const phEl = document.getElementById('pd-ph'); 
+  if (item.img) { imgEl.src = item.img; imgEl.style.display = 'block'; phEl.style.display = 'none'; } 
+  else { imgEl.style.display = 'none'; phEl.style.display = 'block'; phEl.textContent = catEmoji(sec); } 
+  document.getElementById('pd-name').textContent = item.name; 
+  document.getElementById('pd-price').textContent = `R ${item.price}`; 
+  document.getElementById('pd-desc').textContent = item.desc || ''; 
+  document.getElementById('pd-tags').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">${(item.tags || []).map(t => `<span class="pd-tag">${escapeHtml(t)}</span>`).join('')}${item.allergens ? `<span class="pd-tag">⚠ ${escapeHtml(item.allergens)}</span>` : ''}${item.cals ? `<span class="pd-tag">🔥 ${item.cals}</span>` : ''}<span class="sp sp-${item.station}" style="margin:3px">${item.station}</span></div>`; 
+  updPD(); 
+  document.getElementById('po').classList.add('open'); 
+}
+
+function closePD() { document.getElementById('po').classList.remove('open'); }
+function pdQ(d) { pdQ2 = Math.max(1, pdQ2 + d); updPD(); }
+function updPD() { document.getElementById('pd-qv').textContent = pdQ2; document.getElementById('pd-total').textContent = `R ${pdCur ? pdCur.price * pdQ2 : 0}`; }
+function pdAdd() { 
+  if (!pdCur) return; 
+  if (!cart[pdCur.id]) cart[pdCur.id] = { ...pdCur, qty: 0 }; 
+  cart[pdCur.id].qty = pdQ2; 
+  toast(`${pdCur.name} added.`, 'ok'); 
+  closePD(); 
+  renderCustomerDashboard(); 
+  renderCartSidebar(); 
+  if (activeCustTab === 'menu') renderMenuOnly(); 
+  else if (activeCustTab === 'cart') renderCartOnly(); 
+}
+
+function cC(id, delta) { 
+  const item = findItem(id); 
+  if (!item && delta > 0) return; 
+  if (!cart[id]) cart[id] = { ...item, qty: 0 }; 
+  cart[id].qty = Math.max(0, (cart[id].qty || 0) + delta); 
+  if (cart[id].qty === 0) delete cart[id]; 
+  renderCustomerDashboard(); 
+  renderCartSidebar(); 
+  if (activeCustTab === 'menu') renderMenuOnly(); 
+  else if (activeCustTab === 'cart') renderCartOnly(); 
+}
+
+// Checkout Functions (Simplified - No EFT)
+function chkOut() { 
+  const items = Object.values(cart).filter(x => x.qty > 0); 
+  if (!items.length) { toast('Add items first.', 'err'); return; } 
+  const total = items.reduce((s, it) => s + it.price * it.qty, 0); 
+  openM(`<div class="mt">Confirm Your Order</div><div class="ms">Review items and choose payment method</div><table class="tbl" style="margin-bottom:14px"><thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead><tbody>${items.map(it => `<tr><td class="tp">${escapeHtml(it.name)}</td><td>${it.qty}</td><td style="color:var(--gold-l);font-family:'Playfair Display',serif">R ${it.price * it.qty}</td></tr>`).join('')}</tbody></table><div style="text-align:right;font-family:'Playfair Display',serif;font-size:26px;color:var(--gold-l);margin-bottom:18px">Total: R ${total}</div><div class="fg" style="margin-bottom:13px"><label>Payment Method</label><select class="fsel" id="pay-m"><option value="cash">Pay on Pickup — Cash</option><option value="card">Pay on Pickup — Card</option></select></div><div style="background:rgba(36,113,163,.06);border:1px solid rgba(36,113,163,.2);border-radius:8px;padding:10px 13px;font-size:11px;color:#5ba8d4;margin-top:11px;line-height:1.7">📍 <strong>Pickup Only.</strong> Average wait: 15–30 min. Present your slip when collecting.</div><div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="placeOrder(${total})">Place Order →</button></div>`); 
+}
+
+async function placeOrder(total) { 
+  const method = document.getElementById('pay-m').value; 
+  const items = Object.values(cart).filter(x => x.qty > 0); 
+  if (!items.length) { toast('Cart is empty.', 'err'); return; } 
+  showLoader('Placing order…'); 
+  const oc = await nextOC(); 
+  const id = `ORD-ONL-${String(oc).padStart(3, '0')}`; 
+  const pNum = `P-${Math.floor(100 + Math.random() * 900)}`; 
+  const { data: ord, error } = await sb.from('orders').insert({ 
+    id, type: 'pickup', customer_name: CC.name, customer_phone: CC.phone, 
+    client_id: CC.id, status: 'pending', order_num: pNum, pay_method: method, 
+    order_time: nowTime() 
+  }).select().single(); 
+  if (error) { hideLoader(); toast('Failed to place order.', 'err'); console.error(error); return; } 
+  const orderItemsData = items.map(it => ({ order_id: id, name: it.name, price: it.price, qty: it.qty, station: it.station || 'kitchen' })); 
+  await sb.from('order_items').insert(orderItemsData); 
+  ord.items = orderItemsData; 
+  DB.orders.unshift(ord); 
+  DB.orderItems.push(...orderItemsData); 
+  cart = {}; 
+  hideLoader(); closeM(); updNP(); 
+  toast(`Order confirmed! Pickup Number: ${pNum}`, 'ok'); 
+  setTimeout(() => showSlip(id), 350); 
+  renderCustomerDashboard(); 
+  renderCartSidebar(); 
+}
+
+// Staff Views
+const V = { 
+  async dashboard(ca) { 
+    await reloadOrders(); 
+    await reloadTables(); 
+    const activeOrders = DB.orders.filter(o => !['completed', 'cancelled'].includes(o.status)).length;
+    const readyPickup = DB.orders.filter(o => o.status === 'ready-for-pickup').length;
+    const todayRevenue = DB.orders.filter(o => {
+      const orderDate = new Date(o.created_at).toDateString();
+      const today = new Date().toDateString();
+      return orderDate === today && o.status === 'completed';
+    }).reduce((sum, o) => sum + orderTotal(o), 0);
+    
+    ca.innerHTML = `<div class="panel"><div class="pt">Staff Dashboard</div><div class="ps">Welcome, ${CU.name}</div><div class="stats"><div class="stat"><div class="sl">Active Orders</div><div class="sv">${activeOrders}</div></div><div class="stat"><div class="sl">Ready for Pickup</div><div class="sv">${readyPickup}</div></div><div class="stat"><div class="sl">Today's Revenue</div><div class="sv">${fmtR(todayRevenue)}</div></div></div></div>`; 
+  },
+  
+  async orders(ca) { 
+    await reloadOrders(); 
+    const statuses = ['pending', 'in-preparation', 'ready-for-pickup', 'completed', 'cancelled'];
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="tl"><div class="pt" style="margin-bottom:0">Orders</div></div><select class="fsel" id="status-filter" style="width:auto" onchange="filterOrders()"><option value="all">All Orders</option>${statuses.map(s => `<option value="${s}">${s}</option>`).join('')}</select></div><div class="ps">Manage orders and update status</div><div id="orders-list"></div></div>`;
+    filterOrders();
+  },
+  
+  async 'pickup-board'(ca) { 
+    await reloadOrders(); 
+    const pk = DB.orders.filter(o => o.type === 'pickup'); 
+    ca.innerHTML = `<div class="panel"><div class="pt">Pickup Board</div><div class="ps">Ready orders for collection</div><div class="pk-grid">${pk.map(o => `<div class="pk-tile ${o.status === 'ready-for-pickup' ? 'ready' : ''}" onclick="markCollected('${o.id}')"><div class="pk-num">${o.order_num || o.id}</div><div class="pk-customer">${escapeHtml(o.customer_name)}</div><div class="pk-status"><span class="b b${statusClass(o.status)}">${o.status}</span></div></div>`).join('')}</div></div>`; 
+  },
+  
+  async kitchen(ca) { 
+    await reloadOrders(); 
+    const kitchenOrders = DB.orders.filter(o => o.status === 'pending' || o.status === 'in-preparation');
+    const ordersByStation = {};
+    
+    kitchenOrders.forEach(order => {
+      (order.items || []).forEach(item => {
+        const station = item.station || 'kitchen';
+        if (!ordersByStation[station]) ordersByStation[station] = [];
+        if (!ordersByStation[station].find(o => o.id === order.id)) {
+          ordersByStation[station].push(order);
+        }
+      });
+    });
+    
+    const stationNames = { kitchen: 'MAIN KITCHEN', grill: 'GRILL STATION', fryer: 'FRYER STATION', drinks: 'DRINKS STATION', burger: 'BURGER STATION' };
+    
+    ca.innerHTML = `<div class="panel"><div class="pt">Kitchen Display System</div><div class="ps">Live orders — all stations</div><div class="kc-grid">${kitchenOrders.map(order => {
+      const itemsByStation = {};
+      (order.items || []).forEach(item => {
+        const station = item.station || 'kitchen';
+        if (!itemsByStation[station]) itemsByStation[station] = [];
+        itemsByStation[station].push(item);
+      });
+      
+      return `<div class="kc ${order.type === 'pickup' ? 'pickup' : 'dinein'}">
+        <div class="kc-header">
+          <div class="kc-order-num">${order.order_num || order.id}</div>
+          <div class="kc-type ${order.type}">${order.type === 'pickup' ? 'PICKUP' : 'DINE IN'}</div>
+        </div>
+        <div class="kc-customer"><strong>${escapeHtml(order.customer_name || 'Guest')}</strong> ${order.waiter_name ? `· Waiter: ${order.waiter_name}` : ''}</div>
+        <div class="kc-time">⏱️ ${order.order_time || new Date(order.created_at).toLocaleTimeString()}</div>
+        ${Object.entries(itemsByStation).map(([station, items]) => `
+          <div class="kc-station-group">
+            <div class="kc-station-title">${stationNames[station] || station.toUpperCase()} STATION</div>
+            ${items.map(item => `<div class="kc-item"><span class="kc-item-qty">${item.qty}×</span><span class="kc-item-name">${escapeHtml(item.name)}</span><span class="kc-item-price">R ${item.price * item.qty}</span></div>`).join('')}
+          </div>
+        `).join('')}
+        <div class="kc-total"><span>TOTAL</span><span>${fmtR(orderTotal(order))}</span></div>
+        <div class="kc-actions">
+          ${order.status === 'pending' ? `<button class="btn btn-p btn-xs" onclick="updateOrderStatus('${order.id}', 'in-preparation')">▶ Start Prep</button>` : ''}
+          ${order.status === 'in-preparation' ? `<button class="btn btn-s btn-xs" onclick="updateOrderStatus('${order.id}', 'ready-for-pickup')">✓ Mark Ready</button>` : ''}
+        </div>
+        <div class="kc-status-badge ${order.status === 'in-preparation' ? 'preparation' : order.status === 'ready-for-pickup' ? 'ready' : ''}">${order.status === 'pending' ? 'PENDING' : order.status === 'in-preparation' ? 'IN PREPARATION' : order.status === 'ready-for-pickup' ? 'READY' : order.status}</div>
+      </div>`;
+    }).join('')}</div></div>`;
+  },
+  
+  async tables(ca) { 
+    await reloadTables(); 
+    ca.innerHTML = `<div class="panel"><div class="pt">Table Management</div><div class="ps">Manage table status</div><div class="tg">${DB.tables.map(t => `<div class="tt ${t.status || 'free'}" onclick="manageTable('${t.id}')"><div class="tt-n">${t.num}</div><div class="tt-c">${t.status || 'free'}</div><div class="tt-c">${t.seats || 4} seats</div></div>`).join('')}</div></div>`; 
+  },
+  
+  async reservations(ca) { 
+    await reloadReservations(); 
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Reservations</div><button class="btn btn-p btn-xs" onclick="newReservation()">+ New Reservation</button></div><div class="ps">Upcoming reservations</div><table class="tbl"><thead><tr><th>Customer</th><th>Date</th><th>Time</th><th>Guests</th><th>Table</th><th>Status</th><th></th></tr></thead><tbody>${DB.reservations.map(r => `<tr><td>${escapeHtml(r.customer_name)}</td><td>${r.date}</td><td>${r.time}</td><td>${r.guests}</td><td>Table ${r.table_num || '—'}</td><td><span class="b b${r.status || 'confirmed'}">${r.status || 'confirmed'}</span></td><td><button class="btn btn-xs btn-g" onclick="cancelReservation('${r.id}')">Cancel</button></td></tr>`).join('')}</tbody></table></div>`; 
+  },
+  
+  async billing(ca) { 
+    await reloadBills(); 
+    await reloadOrders();
+    const completedOrders = DB.orders.filter(o => o.status === 'completed');
+    ca.innerHTML = `<div class="panel"><div class="pt">Billing</div><div class="ps">Completed orders and billing history</div><div class="stats"><div class="stat"><div class="sl">Completed Orders</div><div class="sv">${completedOrders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv">${fmtR(completedOrders.reduce((s, o) => s + orderTotal(o), 0))}</div></div></div><h3 style="margin-top:20px;margin-bottom:10px">Recent Orders</h3><table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>${DB.orders.slice(0, 20).map(o => `<tr><td>${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${fmtR(orderTotal(o))}</td><td>${(o.pay_method || 'cash').toUpperCase()}</td><td><span class="b b${statusClass(o.status)}">${o.status}</span></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">View</button></td></tr>`).join('')}</tbody></table></div>`; 
+  },
+  
+  async 'menu-view'(ca) { 
+    await reloadMenu(); 
+    const mm = menuMap();
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Menu Reference</div><input type="text" class="sbox" placeholder="Search menu..." id="menu-search" onkeyup="searchMenu()"></div><div class="ps">Complete menu with prices and descriptions</div><div id="menu-view-content">${Object.entries(mm).map(([cat, items]) => `<div class="cat-title">${cat}</div><div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}" alt="${i.name}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div></div>`).join('')}</div></div>`; 
+  },
+  
+  async menu(ca) { 
+    await reloadMenu(); 
+    await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Menu Management</div><div><button class="btn btn-p btn-xs" onclick="addMenuItem()">+ Add Item</button><button class="btn btn-g btn-xs" onclick="addCategory()" style="margin-left:8px">+ Add Category</button></div></div><div class="ps">Add, edit, or remove menu items with images</div><div id="menu-items-list"></div></div>`;
+    renderMenuManagement();
+  },
+  
+  async staff(ca) { 
+    await reloadStaff(); 
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Staff Management</div><button class="btn btn-p btn-xs" onclick="addStaff()">+ Add Staff</button></div><div class="ps">Manage staff accounts and roles</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody>${DB.staffUsers.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${s.username}</td><td>${s.role}</td><td><button class="btn btn-xs btn-d" onclick="deleteStaff('${s.id}')">Delete</button> <button class="btn btn-xs btn-g" onclick="resetStaffPassword('${s.id}')">Reset Pass</button></td></tr>`).join('')}</tbody></table></div>`; 
+  },
+  
+  async clients(ca) { 
+    await reloadClients(); 
+    ca.innerHTML = `<div class="panel"><div class="pt">Customer Management</div><div class="ps">Registered customer accounts</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>Orders</th></tr></thead><tbody>${DB.clients.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.username}</td><td>${c.email || '—'}</td><td>${c.phone || '—'}</td><td><button class="btn btn-xs btn-g" onclick="viewCustomerOrders('${c.id}')">View Orders</button></td></tr>`).join('')}</tbody></table></div>`; 
+  },
+  
+  async analytics(ca) { 
+    await reloadOrders(); 
+    const popularItems = {};
+    DB.orderItems.forEach(item => {
+      popularItems[item.name] = (popularItems[item.name] || 0) + item.qty;
+    });
+    const topItems = Object.entries(popularItems).sort((a,b) => b[1] - a[1]).slice(0, 5);
+    ca.innerHTML = `<div class="panel"><div class="pt">Analytics Dashboard</div><div class="ps">Sales and performance metrics</div><div class="stats"><div class="stat"><div class="sl">Total Orders</div><div class="sv">${DB.orders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv">${fmtR(DB.orders.filter(o => o.status === 'completed').reduce((s, o) => s + orderTotal(o), 0))}</div></div><div class="stat"><div class="sl">Avg Order Value</div><div class="sv">${fmtR(DB.orders.filter(o => o.status === 'completed').reduce((s, o) => s + orderTotal(o), 0) / Math.max(1, DB.orders.filter(o => o.status === 'completed').length))}</div></div></div><div class="panel" style="margin-top:20px"><div class="pt" style="font-size:18px">Popular Items</div><div>${topItems.map(([name, count], i) => `<div class="ci"><div class="ci-info"><div class="ci-name">${i+1}. ${escapeHtml(name)}</div></div><div class="ci-price">${count} sold</div></div>`).join('')}</div></div></div>`; 
+  }
+};
+
+// Menu Management Functions
+async function renderMenuManagement() {
+  const container = document.getElementById('menu-items-list');
+  if (!container) return;
+  
+  const categories = DB.menuCategories.sort((a,b) => (a.sort_order || 0) - (b.sort_order || 0));
+  let html = '';
+  
+  for (const cat of categories) {
+    const items = DB.menuItems.filter(i => i.category_id === cat.id).sort((a,b) => (a.legacy_id || 0) - (b.legacy_id || 0));
+    
+    html += `<div class="category-section">
+      <div class="category-header">
+        <h2>${escapeHtml(cat.name)}</h2>
+        <button class="btn btn-xs btn-g" onclick="editCategory('${cat.id}')">✏️ Edit Category</button>
+      </div>
+      <table class="tbl">
+        <thead>
+          <tr><th style="width:60px">IMAGE</th><th>NAME</th><th>DESCRIPTION</th><th style="width:80px">PRICE</th><th style="width:100px">STATION</th><th style="width:140px">ACTIONS</th></tr>
+        </thead>
+        <tbody>`;
+    
+    if (items.length === 0) {
+      html += `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--dim)">No items in this category. Click "Add Item" to create one.</td></tr>`;
+    } else {
+      for (const item of items) {
+        html += `<tr>
+          <td><div onclick="editItemPhoto('${item.id}')" style="cursor:pointer">${item.image_data ? `<img src="${item.image_data}" style="width:50px;height:50px;border-radius:8px;object-fit:cover">` : `<div style="width:50px;height:50px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>`}</div></td>
+          <td><strong style="color:var(--text)">${escapeHtml(item.name)}</strong></td>
+          <td style="max-width:300px">${escapeHtml((item.description || '').substring(0, 80))}${(item.description || '').length > 80 ? '...' : ''}</td>
+          <td style="color:var(--gold-l);font-weight:700">R ${parseFloat(item.price).toFixed(2)}</td>
+          <td><span class="sp sp-${item.station || 'kitchen'}">${(item.station || 'kitchen').toUpperCase()}</span></td>
+          <td>
+            <button class="btn btn-xs btn-g" onclick="editMenuItem('${item.id}')">✏️ Edit</button>
+            <button class="btn btn-xs btn-i" onclick="editItemPhoto('${item.id}')">📷 Photo</button>
+            <button class="btn btn-xs btn-d" onclick="deleteMenuItem('${item.id}')">🗑 Remove</button>
+          </td>
+        </tr>`;
+      }
+    }
+    html += `</tbody></tr></div>`;
+  }
+  container.innerHTML = html;
+}
+
+let currentEditingItemId = null;
+
+function editItemPhoto(itemId) {
+  currentEditingItemId = itemId;
+  const item = DB.menuItems.find(i => i.id === itemId);
+  openM(`
+    <div class="mt">Update Photo</div>
+    <div class="ms">${escapeHtml(item?.name)}</div>
+    <div style="text-align:center;margin-bottom:16px">
+      ${item?.image_data ? `<img src="${item.image_data}" style="max-width:200px;max-height:150px;border-radius:8px;margin-bottom:10px">` : '<div style="padding:20px;background:var(--bg3);border-radius:8px;margin-bottom:10px">📷 No photo yet</div>'}
+    </div>
+    <div class="fg"><label>Upload New Photo</label><input type="file" id="photo-file" accept="image/jpeg,image/png,image/jpg,image/webp"></div>
+    <div class="fg"><label>Or Image URL</label><input class="fi2" id="photo-url" placeholder="https://..."></div>
+    <div class="mf">
+      <button class="btn btn-g" onclick="closeM()">Cancel</button>
+      <button class="btn btn-d" onclick="removeItemPhoto()" ${!item?.image_data ? 'disabled style="opacity:0.5"' : ''}>Remove Photo</button>
+      <button class="btn btn-p" onclick="saveItemPhoto()">Save Photo</button>
+    </div>
+  `, 'md');
+}
+
+async function saveItemPhoto() {
+  const fileInput = document.getElementById('photo-file');
+  const urlInput = document.getElementById('photo-url');
+  let imageData = null;
+  
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    imageData = await new Promise((resolve) => {
+      reader.onload = (e) => resolve(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  } else if (urlInput && urlInput.value.trim()) {
+    imageData = urlInput.value.trim();
+  }
+  
+  if (!imageData && currentEditingItemId) {
+    toast('Please select an image or provide a URL', 'err');
+    return;
+  }
+  
+  showLoader('Updating photo...');
+  const { error } = await sb.from('menu_items').update({ image_data: imageData }).eq('id', currentEditingItemId);
+  hideLoader();
+  
+  if (error) {
+    toast('Failed to update photo', 'err');
+    return;
+  }
+  
+  await reloadMenu();
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Photo updated successfully', 'ok');
+}
+
+async function removeItemPhoto() {
+  if (!confirm('Remove the photo from this menu item?')) return;
+  showLoader('Removing photo...');
+  const { error } = await sb.from('menu_items').update({ image_data: null }).eq('id', currentEditingItemId);
+  hideLoader();
+  if (error) {
+    toast('Failed to remove photo', 'err');
+    return;
+  }
+  await reloadMenu();
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Photo removed', 'ok');
+}
+
+function addMenuItem() {
+  openM(`
+    <div class="mt">Add Menu Item</div>
+    <div class="ms">Create a new menu item</div>
+    <div class="frow c2">
+      <div class="fg"><label>Name *</label><input class="fi2" id="item-name" placeholder="Item name"></div>
+      <div class="fg"><label>Price (R) *</label><input class="fi2" id="item-price" type="number" step="0.01" placeholder="0.00"></div>
+    </div>
+    <div class="fg"><label>Category</label><select class="fsel" id="item-cat">${DB.menuCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+    <div class="fg"><label>Description</label><textarea class="ftxt" id="item-desc" rows="3" placeholder="Description"></textarea></div>
+    <div class="frow c2">
+      <div class="fg"><label>Station</label><select class="fsel" id="item-station"><option value="kitchen">Kitchen</option><option value="grill">Grill</option><option value="fryer">Fryer</option><option value="drinks">Drinks</option><option value="burger">Burger</option></select></div>
+      <div class="fg"><label>Legacy ID (sort)</label><input class="fi2" id="item-legacy" type="number" value="${DB.menuItems.length + 1}"></div>
+    </div>
+    <div class="fg"><label>Photo (optional)</label><input type="file" id="item-photo" accept="image/jpeg,image/png,image/jpg,image/webp"></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="saveMenuItem()">Save Item</button></div>
+  `);
+}
+
+async function saveMenuItem() {
+  const name = document.getElementById('item-name')?.value;
+  const price = parseFloat(document.getElementById('item-price')?.value);
+  const category_id = document.getElementById('item-cat')?.value;
+  const description = document.getElementById('item-desc')?.value;
+  const station = document.getElementById('item-station')?.value;
+  const legacy_id = parseInt(document.getElementById('item-legacy')?.value) || DB.menuItems.length + 1;
+  const photoFile = document.getElementById('item-photo')?.files[0];
+  
+  if (!name || !price) {
+    toast('Please fill in name and price', 'err');
+    return;
+  }
+  
+  showLoader('Saving menu item...');
+  
+  let imageData = null;
+  if (photoFile) {
+    const reader = new FileReader();
+    imageData = await new Promise((resolve) => {
+      reader.onload = (e) => resolve(e.target.result);
+      reader.readAsDataURL(photoFile);
+    });
+  }
+  
+  const { error } = await sb.from('menu_items').insert({
+    name, price, category_id, description, station,
+    legacy_id, image_data: imageData,
+    tags: [], allergens: '', calories: ''
+  });
+  hideLoader();
+  
+  if (error) {
+    toast('Failed to save item', 'err');
+    return;
+  }
+  await reloadMenu();
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Item added successfully', 'ok');
+}
+
+function editMenuItem(itemId) {
+  const item = DB.menuItems.find(i => i.id === itemId);
+  if (!item) return;
+  openM(`
+    <div class="mt">Edit Menu Item</div>
+    <div class="ms">Update item details</div>
+    <div class="frow c2">
+      <div class="fg"><label>Name</label><input class="fi2" id="item-name" value="${escapeHtml(item.name)}"></div>
+      <div class="fg"><label>Price (R)</label><input class="fi2" id="item-price" type="number" step="0.01" value="${item.price}"></div>
+    </div>
+    <div class="fg"><label>Category</label><select class="fsel" id="item-cat">${DB.menuCategories.map(c => `<option value="${c.id}" ${c.id === item.category_id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
+    <div class="fg"><label>Description</label><textarea class="ftxt" id="item-desc" rows="3">${escapeHtml(item.description || '')}</textarea></div>
+    <div class="frow c2">
+      <div class="fg"><label>Station</label><select class="fsel" id="item-station">
+        <option value="kitchen" ${item.station === 'kitchen' ? 'selected' : ''}>Kitchen</option>
+        <option value="grill" ${item.station === 'grill' ? 'selected' : ''}>Grill</option>
+        <option value="fryer" ${item.station === 'fryer' ? 'selected' : ''}>Fryer</option>
+        <option value="drinks" ${item.station === 'drinks' ? 'selected' : ''}>Drinks</option>
+        <option value="burger" ${item.station === 'burger' ? 'selected' : ''}>Burger</option>
+      </select></div>
+      <div class="fg"><label>Legacy ID</label><input class="fi2" id="item-legacy" type="number" value="${item.legacy_id || 0}"></div>
+    </div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="updateMenuItem('${item.id}')">Update Item</button></div>
+  `);
+}
+
+async function updateMenuItem(itemId) {
+  const name = document.getElementById('item-name')?.value;
+  const price = parseFloat(document.getElementById('item-price')?.value);
+  const category_id = document.getElementById('item-cat')?.value;
+  const description = document.getElementById('item-desc')?.value;
+  const station = document.getElementById('item-station')?.value;
+  const legacy_id = parseInt(document.getElementById('item-legacy')?.value);
+  
+  showLoader('Updating menu item...');
+  const { error } = await sb.from('menu_items').update({
+    name, price, category_id, description, station, legacy_id
+  }).eq('id', itemId);
+  hideLoader();
+  
+  if (error) {
+    toast('Failed to update item', 'err');
+    return;
+  }
+  await reloadMenu();
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Item updated successfully', 'ok');
+}
+
+async function deleteMenuItem(itemId) {
+  if (!confirm('Delete this menu item?')) return;
+  showLoader('Deleting...');
+  const { error } = await sb.from('menu_items').delete().eq('id', itemId);
+  hideLoader();
+  if (error) {
+    toast('Failed to delete item', 'err');
+    return;
+  }
+  await reloadMenu();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Item deleted', 'ok');
+}
+
+function addCategory() {
+  openM(`
+    <div class="mt">Add Category</div>
+    <div class="ms">Create a new menu category</div>
+    <div class="fg"><label>Category Name</label><input class="fi2" id="cat-name" placeholder="e.g., Starters, Desserts"></div>
+    <div class="fg"><label>Sort Order</label><input class="fi2" id="cat-order" type="number" value="${DB.menuCategories.length + 1}"></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="saveCategory()">Save Category</button></div>
+  `);
+}
+
+async function saveCategory() {
+  const name = document.getElementById('cat-name')?.value;
+  const sort_order = parseInt(document.getElementById('cat-order')?.value);
+  if (!name) {
+    toast('Please enter a category name', 'err');
+    return;
+  }
+  showLoader('Saving category...');
+  const { error } = await sb.from('menu_categories').insert({ name, sort_order });
+  hideLoader();
+  if (error) {
+    toast('Failed to save category', 'err');
+    return;
+  }
+  await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Category added', 'ok');
+}
+
+function editCategory(catId) {
+  const cat = DB.menuCategories.find(c => c.id === catId);
+  if (!cat) return;
+  openM(`
+    <div class="mt">Edit Category</div>
+    <div class="ms">Update category details</div>
+    <div class="fg"><label>Category Name</label><input class="fi2" id="cat-name" value="${escapeHtml(cat.name)}"></div>
+    <div class="fg"><label>Sort Order</label><input class="fi2" id="cat-order" type="number" value="${cat.sort_order || 0}"></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="updateCategory('${cat.id}')">Update Category</button></div>
+  `);
+}
+
+async function updateCategory(catId) {
+  const name = document.getElementById('cat-name')?.value;
+  const sort_order = parseInt(document.getElementById('cat-order')?.value);
+  showLoader('Updating category...');
+  const { error } = await sb.from('menu_categories').update({ name, sort_order }).eq('id', catId);
+  hideLoader();
+  if (error) {
+    toast('Failed to update category', 'err');
+    return;
+  }
+  await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
+  closeM();
+  if (CV === 'menu') renderMenuManagement();
+  toast('Category updated', 'ok');
+}
+
+// Order Management Functions
+async function filterOrders() {
+  const filter = document.getElementById('status-filter')?.value || 'all';
+  let filtered = DB.orders;
+  if (filter !== 'all') filtered = filtered.filter(o => o.status === filter);
+  const container = document.getElementById('orders-list');
+  if (!container) return;
+  container.innerHTML = `<table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${filtered.map(o => `<tr><td style="font-weight:600">${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${(o.items || []).map(it => `${it.qty}× ${escapeHtml(it.name)}`).join(', ')}</td><td>${fmtR(orderTotal(o))}</td><td><select class="fsel" style="width:120px" onchange="updateOrderStatus('${o.id}', this.value)"><option ${o.status === 'pending' ? 'selected' : ''}>pending</option><option ${o.status === 'in-preparation' ? 'selected' : ''}>in-preparation</option><option ${o.status === 'ready-for-pickup' ? 'selected' : ''}>ready-for-pickup</option><option ${o.status === 'completed' ? 'selected' : ''}>completed</option><option ${o.status === 'cancelled' ? 'selected' : ''}>cancelled</option></select></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">Slip</button></td></tr>`).join('')}</tbody></table>`;
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+  showLoader('Updating order...');
+  await sb.from('orders').update({ status: newStatus }).eq('id', orderId);
+  const order = DB.orders.find(o => o.id === orderId);
+  if (order) order.status = newStatus;
+  hideLoader();
+  if (CV === 'orders') filterOrders();
+  else if (CV === 'kitchen') V.kitchen(document.getElementById('ca'));
+  else if (CV === 'pickup-board') V['pickup-board'](document.getElementById('ca'));
+  else if (CV === 'dashboard') V.dashboard(document.getElementById('ca'));
+  toast(`Order status updated to ${newStatus}`, 'ok');
+  updNP();
+}
+
+async function markCollected(orderId) {
+  await updateOrderStatus(orderId, 'completed');
+  toast('Order marked as collected!', 'ok');
+}
+
+// Staff Management Functions
+function addStaff() {
+  openM(`
+    <div class="mt">Add Staff Member</div>
+    <div class="ms">Create a new staff account</div>
+    <div class="fg"><label>Full Name</label><input class="fi2" id="staff-name" placeholder="Full name"></div>
+    <div class="fg"><label>Username</label><input class="fi2" id="staff-username" placeholder="Username"></div>
+    <div class="fg"><label>Password</label><input class="fi2" id="staff-password" type="password" placeholder="Password" value="pass"></div>
+    <div class="fg"><label>Role</label><select class="fsel" id="staff-role"><option value="receptionist">Receptionist</option><option value="waiter">Waiter</option><option value="chef">Chef</option><option value="manager">Manager</option></select></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="saveStaff()">Save Staff</button></div>
+  `);
+}
+
+async function saveStaff() {
+  const name = document.getElementById('staff-name')?.value;
+  const username = document.getElementById('staff-username')?.value;
+  const password = document.getElementById('staff-password')?.value;
+  const role = document.getElementById('staff-role')?.value;
+  if (!name || !username) {
+    toast('Please fill in name and username', 'err');
+    return;
+  }
+  showLoader('Adding staff...');
+  const { error } = await sb.from('staff_users').insert({ name, username, password, role });
+  hideLoader();
+  if (error) {
+    toast('Failed to add staff', 'err');
+    return;
+  }
+  await reloadStaff();
+  closeM();
+  if (CV === 'staff') V.staff(document.getElementById('ca'));
+  toast('Staff added successfully', 'ok');
+}
+
+async function deleteStaff(id) {
+  if (!confirm('Delete this staff member?')) return;
+  showLoader('Deleting...');
+  const { error } = await sb.from('staff_users').delete().eq('id', id);
+  hideLoader();
+  if (error) {
+    toast('Failed to delete staff', 'err');
+    return;
+  }
+  await reloadStaff();
+  if (CV === 'staff') V.staff(document.getElementById('ca'));
+  toast('Staff deleted', 'ok');
+}
+
+async function resetStaffPassword(id) {
+  showLoader('Resetting password...');
+  const { error } = await sb.from('staff_users').update({ password: 'pass' }).eq('id', id);
+  hideLoader();
+  if (error) {
+    toast('Failed to reset password', 'err');
+    return;
+  }
+  toast('Password reset to "pass"', 'ok');
+}
+
+// Table Management Functions
+function manageTable(tableId) {
+  const table = DB.tables.find(t => t.id === tableId);
+  openM(`
+    <div class="mt">Table ${table.num}</div>
+    <div class="ms">Manage table status</div>
+    <div class="fg"><label>Status</label><select class="fsel" id="table-status"><option value="free" ${table.status === 'free' ? 'selected' : ''}>Free</option><option value="occupied" ${table.status === 'occupied' ? 'selected' : ''}>Occupied</option><option value="reserved" ${table.status === 'reserved' ? 'selected' : ''}>Reserved</option></select></div>
+    <div class="fg"><label>Seats</label><input class="fi2" id="table-seats" type="number" value="${table.seats || 4}"></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="updateTable('${tableId}')">Update Table</button></div>
+  `);
+}
+
+async function updateTable(tableId) {
+  const status = document.getElementById('table-status')?.value;
+  const seats = parseInt(document.getElementById('table-seats')?.value);
+  showLoader('Updating table...');
+  const { error } = await sb.from('restaurant_tables').update({ status, seats }).eq('id', tableId);
+  hideLoader();
+  if (error) {
+    toast('Failed to update table', 'err');
+    return;
+  }
+  await reloadTables();
+  closeM();
+  if (CV === 'tables') V.tables(document.getElementById('ca'));
+  toast('Table updated', 'ok');
+}
+
+function newReservation() {
+  openM(`
+    <div class="mt">New Reservation</div>
+    <div class="ms">Create a table reservation</div>
+    <div class="fg"><label>Customer Name</label><input class="fi2" id="res-name" placeholder="Customer name"></div>
+    <div class="fg"><label>Date</label><input class="fi2" id="res-date" type="date"></div>
+    <div class="fg"><label>Time</label><input class="fi2" id="res-time" type="time"></div>
+    <div class="fg"><label>Guests</label><input class="fi2" id="res-guests" type="number" value="2"></div>
+    <div class="fg"><label>Table (optional)</label><select class="fsel" id="res-table"><option value="">Any</option>${DB.tables.map(t => `<option value="${t.num}">Table ${t.num} (${t.seats} seats)</option>`).join('')}</select></div>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="saveReservation()">Create Reservation</button></div>
+  `);
+}
+
+async function saveReservation() {
+  const customer_name = document.getElementById('res-name')?.value;
+  const date = document.getElementById('res-date')?.value;
+  const time = document.getElementById('res-time')?.value;
+  const guests = parseInt(document.getElementById('res-guests')?.value);
+  const table_num = document.getElementById('res-table')?.value || null;
+  if (!customer_name || !date || !time) {
+    toast('Please fill in all required fields', 'err');
+    return;
+  }
+  showLoader('Creating reservation...');
+  const { error } = await sb.from('reservations').insert({ customer_name, date, time, guests, table_num, status: 'confirmed' });
+  hideLoader();
+  if (error) {
+    toast('Failed to create reservation', 'err');
+    return;
+  }
+  await reloadReservations();
+  closeM();
+  if (CV === 'reservations') V.reservations(document.getElementById('ca'));
+  toast('Reservation created', 'ok');
+}
+
+async function cancelReservation(resId) {
+  if (!confirm('Cancel this reservation?')) return;
+  showLoader('Cancelling...');
+  const { error } = await sb.from('reservations').delete().eq('id', resId);
+  hideLoader();
+  if (error) {
+    toast('Failed to cancel reservation', 'err');
+    return;
+  }
+  await reloadReservations();
+  if (CV === 'reservations') V.reservations(document.getElementById('ca'));
+  toast('Reservation cancelled', 'ok');
+}
+
+function viewCustomerOrders(clientId) {
+  const customer = DB.clients.find(c => c.id === clientId);
+  const orders = DB.orders.filter(o => o.client_id === clientId);
+  openM(`
+    <div class="mt">${escapeHtml(customer?.name)}'s Orders</div>
+    <div class="ms">Order history for this customer</div>
+    <table class="tbl"><thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>${orders.map(o => `<tr><td>${o.order_num || o.id}</td><td>${new Date(o.created_at).toLocaleDateString()}</td><td>${fmtR(orderTotal(o))}</td><td><span class="b b${statusClass(o.status)}">${o.status}</span></td></tr>`).join('')}</tbody></table>
+    <div class="mf"><button class="btn btn-g" onclick="closeM()">Close</button></div>
+  `, 'md-wide');
+}
+
+function searchMenu() {
+  const term = document.getElementById('menu-search')?.value.toLowerCase();
+  const items = allItems().filter(i => i.name.toLowerCase().includes(term) || (i.desc && i.desc.toLowerCase().includes(term)));
+  const container = document.getElementById('menu-view-content');
+  if (!container) return;
+  if (!term) {
+    const mm = menuMap();
+    container.innerHTML = Object.entries(mm).map(([cat, items]) => `<div class="cat-title">${cat}</div><div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div></div>`).join('');
+  } else {
+    container.innerHTML = `<div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div>`;
+  }
+}
+
+// Slip and PDF Functions (Simplified - No EFT)
+function buildSlipData(ordId) { 
+  const o = DB.orders.find(x => x.id === ordId); 
+  if (!o) return null; 
+  const total = orderTotal(o); 
+  const tax = Math.round(total * 15 / 115); 
+  const excl = total - tax; 
+  const n = new Date(); 
+  const date = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}/${n.getFullYear()}`; 
+  const time = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; 
+  return { o, total, tax, excl, date, time }; 
+}
+
+function slipHTML(ordId) { 
+  const d = buildSlipData(ordId); 
+  if (!d) return ''; 
+  const { o, total, tax, excl, date, time } = d; 
+  const isPickup = o.type === 'pickup'; 
+  return `<div class="slip"><span class="slip-teeth"></span><div class="slip-logo">THE GRAND BRANCH</div><div class="slip-store">KwaZulu-Natal, Durban · Tel: 031 000 1234<br>VAT Reg: 4123456789<br>${date} ${time} · ${isPickup ? 'TAKE AWAY / PICKUP' : 'DINE IN'}</div><div class="slip-line"><span>Order:</span><span><b>${o.order_num || o.id}</b></span></div>${isPickup ? `<div class="slip-line"><span>Customer:</span><span>${escapeHtml(o.customer_name)}</span></div>` : `<div class="slip-line"><span>Table:</span><span>${o.table_num}</span></div>`}<hr class="slip-sep"><div class="slip-sec">Items</div>${(o.items || []).map(it => `<div class="slip-line" style="font-weight:600">${it.qty} × ${it.name.substring(0, 24).toUpperCase()}</div><div class="slip-line" style="color:#555;padding-left:12px;margin-bottom:5px"><span>@ R${it.price} each</span><span>R ${it.price * it.qty}</span></div>`).join('')}<hr class="slip-sep"><div class="slip-line"><span>Subtotal</span><span>R ${total}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax excl.</span><span>R ${excl}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax incl. @ 15%</span><span>R ${tax}</span></div><hr class="slip-sep"><div class="slip-line" style="font-size:13px"><span><b>TOTAL</b></span><span><b>R ${total}</b></span></div><div class="slip-line"><span>Payment</span><span>${(o.pay_method || 'Cash').toUpperCase()}</span></div><div class="slip-st paid">✓ PAYMENT DUE ON COLLECTION</div>${isPickup ? `<hr class="slip-sep"><div class="slip-sec">Pickup Number</div><div class="slip-big">${o.order_num || o.id}</div>` : ''}<hr class="slip-sep"><div style="text-align:center;font-size:10px;color:#555;line-height:1.8">Thank you for dining with us!<br>${isPickup ? 'Present this slip when collecting your order.<br>' : ''}www.thegrandbranch.co.za</div><span class="slip-teeth btm"></span></div>`; 
+}
+
+function showSlip(ordId) { 
+  openM(`<div class="mt">Order Slip</div><div class="ms">${ordId}</div>${slipHTML(ordId)}<div class="mf"><button class="btn btn-g" onclick="closeM()">Close</button><button class="btn btn-p" onclick="dlPDF('${ordId}')">⬇ Download PDF</button></div>`, 'md-slip'); 
+}
+
+function dlPDF(ordId) { 
+  const d = buildSlipData(ordId); 
+  if (!d) { toast('Order not found.', 'err'); return; } 
+  const { o, total, tax, excl, date, time } = d; 
+  try { 
+    const { jsPDF } = window.jspdf; 
+    const doc = new jsPDF({ unit: 'mm', format: [80, 220] }); 
+    const W = 80, LP = 6; 
+    let y = 10; 
+    const ln = (txt, align = 'L', sz = 9, bold = false) => { doc.setFontSize(sz); doc.setFont('courier', bold ? 'bold' : 'normal'); const x = align === 'C' ? W / 2 : align === 'R' ? W - LP : LP; doc.text(String(txt), x, y, { align: align === 'C' ? 'center' : align === 'R' ? 'right' : 'left' }); y += sz > 11 ? 6 : 5; }; 
+    const sep = () => { doc.setDrawColor(180); doc.setLineWidth(0.15); doc.setLineDashPattern([1, 1], 0); doc.line(LP, y, W - LP, y); doc.setLineDashPattern([], 0); y += 5; }; 
+    const row = (l, r, sz = 8.5) => { doc.setFontSize(sz); doc.setFont('courier', 'normal'); doc.text(l, LP, y); doc.text(r, W - LP, y, { align: 'right' }); y += 5; }; 
+    ln('THE GRAND BRANCH', 'C', 14, true); 
+    ln('KwaZulu-Natal, Durban', 'C', 7); 
+    ln('Tel: 031 000 1234', 'C', 7); 
+    ln('VAT Reg: 4123456789', 'C', 7); 
+    ln(`${date} ${time} · ${o.type === 'pickup' ? 'TAKE AWAY' : 'DINE IN'}`, 'C', 7); 
+    sep(); 
+    row('Order: ' + (o.order_num || o.id), ''); 
+    row(o.type === 'pickup' ? 'Customer: ' + (o.customer_name || '') : 'Table: ' + (o.table_num || ''), ''); 
+    sep(); 
+    ln('ITEMS', 'L', 8, true); 
+    (o.items || []).forEach(it => { doc.setFontSize(8.5); doc.setFont('courier', 'bold'); doc.text(`${it.qty} x ${it.name.substring(0, 22).toUpperCase()}`, LP, y); y += 5; doc.setFont('courier', 'normal'); doc.text(`  @ R${it.price}`, LP, y); doc.text(`R ${it.price * it.qty}`, W - LP, y, { align: 'right' }); y += 5; }); 
+    sep(); 
+    row('SUBTOTAL', `R ${total}`, 9); 
+    row('Tax excl.', `R ${excl}`, 7.5); 
+    row('Tax @ 15%', `R ${tax}`, 7.5); 
+    sep(); 
+    doc.setFontSize(11); doc.setFont('courier', 'bold'); doc.text('TOTAL', LP, y); doc.text(`R ${total}`, W - LP, y, { align: 'right' }); y += 7; 
+    doc.setFontSize(8); doc.setFont('courier', 'normal'); row('Payment: ' + (o.pay_method || 'Cash').toUpperCase(), ''); 
+    sep(); 
+    doc.setFontSize(9); doc.setFont('courier', 'bold'); doc.text('PAYMENT DUE ON COLLECTION', W / 2, y, { align: 'center' }); y += 7; 
+    if (o.type === 'pickup') { sep(); ln('PICKUP NUMBER', 'C', 8, true); y += 2; doc.setFontSize(28); doc.setFont('courier', 'bold'); doc.text(o.order_num || o.id, W / 2, y, { align: 'center' }); y += 14; } 
+    sep(); 
+    doc.setFontSize(7); doc.setFont('courier', 'normal'); doc.text('Thank you for dining with us!', W / 2, y, { align: 'center' }); y += 5; doc.text('www.thegrandbranch.co.za', W / 2, y, { align: 'center' }); 
+    doc.save(`TGB-Slip-${o.order_num || o.id}.pdf`); 
+    toast('Receipt saved as PDF.', 'ok'); 
+    closeM(); 
+  } catch (e) { toast('PDF failed.', 'err'); console.error(e); } 
+}
+
+// Password Reset Functions
+function showForgot(userType) { resetUserType = userType; document.getElementById('rst-type-badge').innerHTML = `<span class="b ${userType === 'staff' ? 'bocc' : 'bonl'}">${userType === 'staff' ? 'Staff Account' : 'Customer Account'}</span>`; rstShowStep(1); show('reset-screen'); }
+function backToLogin() { show('login-screen'); const cl = document.getElementById('cforgot'); if (cl) cl.style.display = 'none'; }
+function rst1Again() { rstShowStep(1); document.getElementById('rst-email').value = ''; }
+function rstShowStep(n) { document.querySelectorAll('.reset-step').forEach(s => s.classList.remove('active')); const el = document.getElementById(`rst-${n}`); if (el) el.classList.add('active'); }
+function genToken() { const arr = new Uint8Array(32); crypto.getRandomValues(arr); return Array.from(arr, b => b.toString(16).padStart(2, '0')).join(''); }
+async function sendResetLink() { const rawEmail = document.getElementById('rst-email').value.trim(); const email = rawEmail.toLowerCase(); const errEl = document.getElementById('rst-err1'); errEl.style.display = 'none'; if (!rawEmail) { errEl.textContent = 'Please enter your email address.'; errEl.style.display = 'block'; return; } const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/; if (!emailRx.test(email)) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; return; } if (resetUserType === 'staff') { errEl.textContent = 'Staff passwords can only be reset by a manager.'; errEl.style.display = 'block'; return; } showLoader('Looking up account…'); const { data } = await sb.from('clients').select('id,name,email').eq('email', email).limit(1); if (!data || !data.length) { hideLoader(); errEl.textContent = 'No account found with that email address.'; errEl.style.display = 'block'; return; } const user = data[0]; const since = new Date(Date.now() - 15 * 60 * 1000).toISOString(); const { data: recent } = await sb.from('password_reset_tokens').select('id').eq('user_id', user.id).eq('used', false).gte('created_at', since); if (recent && recent.length >= 3) { hideLoader(); errEl.textContent = 'Too many reset requests. Please wait 15 minutes.'; errEl.style.display = 'block'; return; } await sb.from('password_reset_tokens').update({ used: true }).eq('user_id', user.id).eq('used', false); const token = genToken(); const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); await sb.from('password_reset_tokens').insert({ token, user_type: 'client', user_id: user.id, email, expires_at: expiresAt }); const resetLink = `${APP_URL}?reset_token=${token}`; try { emailjs.init(EJS.publicKey); await emailjs.send(EJS.serviceId, EJS.templateId, { to_email: email, to_name: user.name || email, reset_link: resetLink, expires_in: '1 hour', user_type: 'Customer', app_name: 'The Grand Branch' }); } catch (e) { console.error('EmailJS error:', e); console.log('Reset link:', resetLink); } hideLoader(); document.getElementById('rst-sent-email').textContent = email; rstShowStep(2); }
+function checkPwStrength() { const pw = document.getElementById('rst-pw1').value; const bar = document.getElementById('pw-bar'); const lbl = document.getElementById('pw-lbl'); if (!pw) { bar.className = 'pw-strength'; lbl.textContent = ''; return; } const hasLetter = /[A-Za-z]/.test(pw); const hasNumber = /[0-9]/.test(pw); const hasSymbol = /[^A-Za-z0-9]/.test(pw); const hasUpper = /[A-Z]/.test(pw); const longEnough = pw.length >= 8; const veryLong = pw.length >= 12; const strong = longEnough && hasLetter && hasNumber && (hasSymbol || hasUpper) && (veryLong || hasSymbol); const medium = longEnough && hasLetter && hasNumber; if (strong) { bar.className = 'pw-strength strong'; lbl.textContent = 'Strong — great choice'; } else if (medium) { bar.className = 'pw-strength medium'; lbl.textContent = 'Acceptable — add symbols or capitals'; } else if (!longEnough) { bar.className = 'pw-strength weak'; lbl.textContent = 'Minimum 8 characters required'; } else if (!hasLetter) { bar.className = 'pw-strength weak'; lbl.textContent = 'Must include at least one letter'; } else if (!hasNumber) { bar.className = 'pw-strength weak'; lbl.textContent = 'Must include at least one number'; } else { bar.className = 'pw-strength weak'; lbl.textContent = 'Too weak — add numbers and letters'; } }
+async function doResetPassword() { const pw1 = document.getElementById('rst-pw1').value; const pw2 = document.getElementById('rst-pw2').value; const errEl = document.getElementById('rst-err3'); errEl.style.display = 'none'; if (!pw1) { errEl.textContent = 'Please enter a new password.'; errEl.style.display = 'block'; return; } if (pw1.length < 8) { errEl.textContent = 'Password must be at least 8 characters.'; errEl.style.display = 'block'; return; } if (!/[A-Za-z]/.test(pw1)) { errEl.textContent = 'Password must contain at least one letter.'; errEl.style.display = 'block'; return; } if (!/[0-9]/.test(pw1)) { errEl.textContent = 'Password must contain at least one number.'; errEl.style.display = 'block'; return; } if (!pw2) { errEl.textContent = 'Please confirm your new password.'; errEl.style.display = 'block'; return; } if (pw1 !== pw2) { errEl.textContent = 'Passwords do not match.'; errEl.style.display = 'block'; return; } if (!resetTokenRow) { errEl.textContent = 'Invalid or expired session.'; errEl.style.display = 'block'; return; } showLoader('Updating password…'); await sb.from('clients').update({ password: pw1 }).eq('id', resetTokenRow.user_id); await sb.from('password_reset_tokens').update({ used: true }).eq('id', resetTokenRow.id); hideLoader(); resetTokenRow = null; rstShowStep(4); }
+async function checkResetToken() { const params = new URLSearchParams(window.location.search); const token = params.get('reset_token'); if (!token) return false; showLoader('Validating reset link…'); const now = new Date().toISOString(); const { data } = await sb.from('password_reset_tokens').select('*').eq('token', token).eq('used', false).gt('expires_at', now).limit(1); hideLoader(); if (!data || !data.length) { rstShowStep(5); show('reset-screen'); window.history.replaceState({}, '', APP_URL); return true; } resetTokenRow = data[0]; const { data: uData } = await sb.from('clients').select('name,username').eq('id', data[0].user_id).single(); const infoEl = document.getElementById('rst-user-info'); if (infoEl && uData) { infoEl.innerHTML = `Resetting password for <strong style="color:var(--text)">${uData.name}</strong> <span style="color:var(--dim)">(${uData.username})</span> — <span class="b bonl">customer</span>`; } rstShowStep(3); show('reset-screen'); window.history.replaceState({}, '', APP_URL); return true; }
+
+// Event Listeners
+document.getElementById('su')?.addEventListener('keydown', e => { if (e.key === 'Enter') doSL(); });
+document.getElementById('sp')?.addEventListener('keydown', e => { if (e.key === 'Enter') doSL(); });
+document.getElementById('cp')?.addEventListener('keydown', e => { if (e.key === 'Enter') doCL(); });
+window.addEventListener('DOMContentLoaded', async () => { await checkResetToken(); await loadAll(); });
+</script>
+</body>
+</html>
