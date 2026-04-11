@@ -125,6 +125,24 @@ body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-
 .bsettled{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
 .bbilled{background:rgba(142,68,173,.1);color:#b88fdd;border:1px solid rgba(142,68,173,.22);}
 
+/* ── Station badge pills ── */
+.sp{display:inline-block;padding:3px 9px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.sp-kitchen{background:rgba(200,146,42,.1);color:var(--gold-l);border:1px solid var(--border);}
+.sp-grill{background:rgba(192,57,43,.1);color:#e07060;border:1px solid rgba(192,57,43,.22);}
+.sp-fryer{background:rgba(230,126,34,.1);color:#e8943a;border:1px solid rgba(230,126,34,.22);}
+.sp-drinks{background:rgba(36,113,163,.1);color:#5ba8d4;border:1px solid rgba(36,113,163,.22);}
+.sp-burger{background:rgba(39,174,96,.1);color:#5dbd80;border:1px solid rgba(39,174,96,.22);}
+
+/* ── Search box ── */
+.sbox{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:9px;padding:9px 14px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:300;color:var(--text);outline:none;transition:border-color .2s;width:220px;}
+.sbox:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,146,42,0.09);}
+.sbox::placeholder{color:var(--dim);}
+
+/* ── Menu management category sections ── */
+.category-section{margin-bottom:32px;}
+.category-header{display:flex;align-items:center;justify-content:space-between;padding:10px 0 12px;margin-bottom:12px;border-bottom:1px solid var(--border);}
+.category-header h2{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold-l);margin:0;}
+
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;letter-spacing:.7px;transition:all .2s;white-space:nowrap;}
 .btn-p{background:linear-gradient(135deg,var(--gold),#9a6f1e);color:#1a0e00;box-shadow:0 4px 14px rgba(200,146,42,0.28);}
 .btn-p:hover{box-shadow:0 6px 22px rgba(200,146,42,0.46);opacity:.92;}
@@ -179,6 +197,7 @@ body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-
 .cat-title{font-family:'Playfair Display',serif;font-size:19px;font-weight:700;color:var(--gold-l);margin:26px 0 13px;padding-bottom:9px;border-bottom:1px solid var(--border);}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:13px;margin-bottom:6px;}
 
+/* ── Menu item cards — shared by customer portal AND all staff views ── */
 .mc{background:var(--card);border:1px solid var(--border);border-radius:15px;overflow:hidden;cursor:pointer;transition:all .22s;position:relative;}
 .mc:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 14px 36px rgba(0,0,0,.5);}
 .mc.inCart{border-color:rgba(39,174,96,.45);box-shadow:0 0 0 1px rgba(39,174,96,.18);}
@@ -491,7 +510,6 @@ body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-
 </div>
 
 <script>
-// Supabase Configuration
 const SUPA_URL = 'https://esljgtidtybyuyuopnyw.supabase.co';
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzbGpndGlkdHlieXV5dW9wbnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzMDk5MDYsImV4cCI6MjA5MDg4NTkwNn0.x_khiFJQe7PoEKjGD8JQPZZvoF4spmpyZM0h9uthDWM';
 const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
@@ -590,7 +608,7 @@ function menuMap() {
     return map;
 }
 
-// Customer Dashboard Functions
+// ── Customer Dashboard ──────────────────────────────────────────────────────
 let activeCustTab = 'menu';
 
 function renderCustomerDashboard() {
@@ -621,16 +639,16 @@ function switchCustTab(tab) {
   else if (tab === 'history') renderOrderHistory();
 }
 
-function catEmoji(sec) { 
+function catEmoji(sec) {
   const m = {
-    'Starters': '🥗', 
-    'Mains — Grill': '🔥', 
-    'Mains — Traditional': '🫕', 
-    'Sides': '🍟', 
-    'Desserts': '🍮', 
+    'Starters': '🥗',
+    'Mains — Grill': '🔥',
+    'Mains — Traditional': '🫕',
+    'Sides': '🍟',
+    'Desserts': '🍮',
     'Beverages': '☕'
-  }; 
-  return m[sec] || '🍽'; 
+  };
+  return m[sec] || '🍽';
 }
 
 function renderMenuOnly() {
@@ -644,7 +662,7 @@ function renderMenuOnly() {
   contentDiv.innerHTML = Object.entries(mm).map(([sec,items]) => `
     <div class="cat-title">${catEmoji(sec)} ${sec}</div>
     <div class="mgrid">
-      ${items.map(i => { 
+      ${items.map(i => {
         const qty = (cart[i.id] && cart[i.id].qty) || 0;
         return `<div class="mc ${qty > 0 ? 'inCart' : ''}" onclick="openPD(${i.id})">
           ${qty > 0 ? `<div class="mc-in-badge">✓ ${qty} added</div>` : ''}
@@ -702,7 +720,6 @@ async function renderOrderHistory() {
     const stepMap = { 'pending':0, 'paid':0, 'in-preparation':1, 'ready-for-pickup':2, 'ready':2, 'completed':3, 'cancelled':-1 };
     let curStep = stepMap[o.status] !== undefined ? stepMap[o.status] : 0;
     if (o.status === 'cancelled') curStep = -1;
-    
     contentDiv.innerHTML += `
       <div class="order-history-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
@@ -746,95 +763,95 @@ function escapeHtml(str) {
   });
 }
 
-// Product Detail Functions
+// ── Product Detail ──────────────────────────────────────────────────────────
 let pdCur = null, pdQ2 = 1;
 
-function openPD(id) { 
+function openPD(id) {
   const item = findItem(id);
   if (!item) return;
-  pdCur = item; 
-  pdQ2 = (cart[id] && cart[id].qty) || 1; 
-  if (pdQ2 < 1) pdQ2 = 1; 
+  pdCur = item;
+  pdQ2 = (cart[id] && cart[id].qty) || 1;
+  if (pdQ2 < 1) pdQ2 = 1;
   const sec = Object.keys(menuMap()).find(s => menuMap()[s].find(x => x.id === id)) || '';
-  const imgEl = document.getElementById('pd-img'); 
-  const phEl = document.getElementById('pd-ph'); 
-  if (item.img) { imgEl.src = item.img; imgEl.style.display = 'block'; phEl.style.display = 'none'; } 
-  else { imgEl.style.display = 'none'; phEl.style.display = 'block'; phEl.textContent = catEmoji(sec); } 
-  document.getElementById('pd-name').textContent = item.name; 
-  document.getElementById('pd-price').textContent = `R ${item.price}`; 
-  document.getElementById('pd-desc').textContent = item.desc || ''; 
-  document.getElementById('pd-tags').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">${(item.tags || []).map(t => `<span class="pd-tag">${escapeHtml(t)}</span>`).join('')}${item.allergens ? `<span class="pd-tag">⚠ ${escapeHtml(item.allergens)}</span>` : ''}${item.cals ? `<span class="pd-tag">🔥 ${item.cals}</span>` : ''}<span class="sp sp-${item.station}" style="margin:3px">${item.station}</span></div>`; 
-  updPD(); 
-  document.getElementById('po').classList.add('open'); 
+  const imgEl = document.getElementById('pd-img');
+  const phEl = document.getElementById('pd-ph');
+  if (item.img) { imgEl.src = item.img; imgEl.style.display = 'block'; phEl.style.display = 'none'; }
+  else { imgEl.style.display = 'none'; phEl.style.display = 'block'; phEl.textContent = catEmoji(sec); }
+  document.getElementById('pd-name').textContent = item.name;
+  document.getElementById('pd-price').textContent = `R ${item.price}`;
+  document.getElementById('pd-desc').textContent = item.desc || '';
+  document.getElementById('pd-tags').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">${(item.tags || []).map(t => `<span class="pd-tag">${escapeHtml(t)}</span>`).join('')}${item.allergens ? `<span class="pd-tag">⚠ ${escapeHtml(item.allergens)}</span>` : ''}${item.cals ? `<span class="pd-tag">🔥 ${item.cals}</span>` : ''}<span class="sp sp-${item.station||'kitchen'}" style="margin:3px">${(item.station||'kitchen').toUpperCase()}</span></div>`;
+  updPD();
+  document.getElementById('po').classList.add('open');
 }
 
 function closePD() { document.getElementById('po').classList.remove('open'); }
 function pdQ(d) { pdQ2 = Math.max(1, pdQ2 + d); updPD(); }
 function updPD() { document.getElementById('pd-qv').textContent = pdQ2; document.getElementById('pd-total').textContent = `R ${pdCur ? pdCur.price * pdQ2 : 0}`; }
-function pdAdd() { 
-  if (!pdCur) return; 
-  if (!cart[pdCur.id]) cart[pdCur.id] = { ...pdCur, qty: 0 }; 
-  cart[pdCur.id].qty = pdQ2; 
-  toast(`${pdCur.name} added.`, 'ok'); 
-  closePD(); 
-  renderCustomerDashboard(); 
-  renderCartSidebar(); 
-  if (activeCustTab === 'menu') renderMenuOnly(); 
-  else if (activeCustTab === 'cart') renderCartOnly(); 
+function pdAdd() {
+  if (!pdCur) return;
+  if (!cart[pdCur.id]) cart[pdCur.id] = { ...pdCur, qty: 0 };
+  cart[pdCur.id].qty = pdQ2;
+  toast(`${pdCur.name} added.`, 'ok');
+  closePD();
+  renderCustomerDashboard();
+  renderCartSidebar();
+  if (activeCustTab === 'menu') renderMenuOnly();
+  else if (activeCustTab === 'cart') renderCartOnly();
 }
 
-function cC(id, delta) { 
-  const item = findItem(id); 
-  if (!item && delta > 0) return; 
-  if (!cart[id]) cart[id] = { ...item, qty: 0 }; 
-  cart[id].qty = Math.max(0, (cart[id].qty || 0) + delta); 
-  if (cart[id].qty === 0) delete cart[id]; 
-  renderCustomerDashboard(); 
-  renderCartSidebar(); 
-  if (activeCustTab === 'menu') renderMenuOnly(); 
-  else if (activeCustTab === 'cart') renderCartOnly(); 
+function cC(id, delta) {
+  const item = findItem(id);
+  if (!item && delta > 0) return;
+  if (!cart[id]) cart[id] = { ...item, qty: 0 };
+  cart[id].qty = Math.max(0, (cart[id].qty || 0) + delta);
+  if (cart[id].qty === 0) delete cart[id];
+  renderCustomerDashboard();
+  renderCartSidebar();
+  if (activeCustTab === 'menu') renderMenuOnly();
+  else if (activeCustTab === 'cart') renderCartOnly();
 }
 
-// Checkout Functions (Simplified - No EFT)
-function chkOut() { 
-  const items = Object.values(cart).filter(x => x.qty > 0); 
-  if (!items.length) { toast('Add items first.', 'err'); return; } 
-  const total = items.reduce((s, it) => s + it.price * it.qty, 0); 
-  openM(`<div class="mt">Confirm Your Order</div><div class="ms">Review items and choose payment method</div><table class="tbl" style="margin-bottom:14px"><thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead><tbody>${items.map(it => `<tr><td class="tp">${escapeHtml(it.name)}</td><td>${it.qty}</td><td style="color:var(--gold-l);font-family:'Playfair Display',serif">R ${it.price * it.qty}</td></tr>`).join('')}</tbody></table><div style="text-align:right;font-family:'Playfair Display',serif;font-size:26px;color:var(--gold-l);margin-bottom:18px">Total: R ${total}</div><div class="fg" style="margin-bottom:13px"><label>Payment Method</label><select class="fsel" id="pay-m"><option value="cash">Pay on Pickup — Cash</option><option value="card">Pay on Pickup — Card</option></select></div><div style="background:rgba(36,113,163,.06);border:1px solid rgba(36,113,163,.2);border-radius:8px;padding:10px 13px;font-size:11px;color:#5ba8d4;margin-top:11px;line-height:1.7">📍 <strong>Pickup Only.</strong> Average wait: 15–30 min. Present your slip when collecting.</div><div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="placeOrder(${total})">Place Order →</button></div>`); 
+// ── Checkout ────────────────────────────────────────────────────────────────
+function chkOut() {
+  const items = Object.values(cart).filter(x => x.qty > 0);
+  if (!items.length) { toast('Add items first.', 'err'); return; }
+  const total = items.reduce((s, it) => s + it.price * it.qty, 0);
+  openM(`<div class="mt">Confirm Your Order</div><div class="ms">Review items and choose payment method</div><table class="tbl" style="margin-bottom:14px"><thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead><tbody>${items.map(it => `<tr><td class="tp">${escapeHtml(it.name)}</td><td>${it.qty}</td><td style="color:var(--gold-l);font-family:'Playfair Display',serif">R ${it.price * it.qty}</td></tr>`).join('')}</tbody></table><div style="text-align:right;font-family:'Playfair Display',serif;font-size:26px;color:var(--gold-l);margin-bottom:18px">Total: R ${total}</div><div class="fg" style="margin-bottom:13px"><label>Payment Method</label><select class="fsel" id="pay-m"><option value="cash">Pay on Pickup — Cash</option><option value="card">Pay on Pickup — Card</option></select></div><div style="background:rgba(36,113,163,.06);border:1px solid rgba(36,113,163,.2);border-radius:8px;padding:10px 13px;font-size:11px;color:#5ba8d4;margin-top:11px;line-height:1.7">📍 <strong>Pickup Only.</strong> Average wait: 15–30 min. Present your slip when collecting.</div><div class="mf"><button class="btn btn-g" onclick="closeM()">Cancel</button><button class="btn btn-p" onclick="placeOrder(${total})">Place Order →</button></div>`);
 }
 
-async function placeOrder(total) { 
-  const method = document.getElementById('pay-m').value; 
-  const items = Object.values(cart).filter(x => x.qty > 0); 
-  if (!items.length) { toast('Cart is empty.', 'err'); return; } 
-  showLoader('Placing order…'); 
-  const oc = await nextOC(); 
-  const id = `ORD-ONL-${String(oc).padStart(3, '0')}`; 
-  const pNum = `P-${Math.floor(100 + Math.random() * 900)}`; 
-  const { data: ord, error } = await sb.from('orders').insert({ 
-    id, type: 'pickup', customer_name: CC.name, customer_phone: CC.phone, 
-    client_id: CC.id, status: 'pending', order_num: pNum, pay_method: method, 
-    order_time: nowTime() 
-  }).select().single(); 
-  if (error) { hideLoader(); toast('Failed to place order.', 'err'); console.error(error); return; } 
-  const orderItemsData = items.map(it => ({ order_id: id, name: it.name, price: it.price, qty: it.qty, station: it.station || 'kitchen' })); 
-  await sb.from('order_items').insert(orderItemsData); 
-  ord.items = orderItemsData; 
-  DB.orders.unshift(ord); 
-  DB.orderItems.push(...orderItemsData); 
-  cart = {}; 
-  hideLoader(); closeM(); updNP(); 
-  toast(`Order confirmed! Pickup Number: ${pNum}`, 'ok'); 
-  setTimeout(() => showSlip(id), 350); 
-  renderCustomerDashboard(); 
-  renderCartSidebar(); 
+async function placeOrder(total) {
+  const method = document.getElementById('pay-m').value;
+  const items = Object.values(cart).filter(x => x.qty > 0);
+  if (!items.length) { toast('Cart is empty.', 'err'); return; }
+  showLoader('Placing order…');
+  const oc = await nextOC();
+  const id = `ORD-ONL-${String(oc).padStart(3, '0')}`;
+  const pNum = `P-${Math.floor(100 + Math.random() * 900)}`;
+  const { data: ord, error } = await sb.from('orders').insert({
+    id, type: 'pickup', customer_name: CC.name, customer_phone: CC.phone,
+    client_id: CC.id, status: 'pending', order_num: pNum, pay_method: method,
+    order_time: nowTime()
+  }).select().single();
+  if (error) { hideLoader(); toast('Failed to place order.', 'err'); console.error(error); return; }
+  const orderItemsData = items.map(it => ({ order_id: id, name: it.name, price: it.price, qty: it.qty, station: it.station || 'kitchen' }));
+  await sb.from('order_items').insert(orderItemsData);
+  ord.items = orderItemsData;
+  DB.orders.unshift(ord);
+  DB.orderItems.push(...orderItemsData);
+  cart = {};
+  hideLoader(); closeM(); updNP();
+  toast(`Order confirmed! Pickup Number: ${pNum}`, 'ok');
+  setTimeout(() => showSlip(id), 350);
+  renderCustomerDashboard();
+  renderCartSidebar();
 }
 
-// Staff Views
-const V = { 
-  async dashboard(ca) { 
-    await reloadOrders(); 
-    await reloadTables(); 
+// ── Staff Views ─────────────────────────────────────────────────────────────
+const V = {
+  async dashboard(ca) {
+    await reloadOrders();
+    await reloadTables();
     const activeOrders = DB.orders.filter(o => !['completed', 'cancelled'].includes(o.status)).length;
     const readyPickup = DB.orders.filter(o => o.status === 'ready-for-pickup').length;
     const todayRevenue = DB.orders.filter(o => {
@@ -842,40 +859,26 @@ const V = {
       const today = new Date().toDateString();
       return orderDate === today && o.status === 'completed';
     }).reduce((sum, o) => sum + orderTotal(o), 0);
-    
-    ca.innerHTML = `<div class="panel"><div class="pt">Staff Dashboard</div><div class="ps">Welcome, ${CU.name}</div><div class="stats"><div class="stat"><div class="sl">Active Orders</div><div class="sv">${activeOrders}</div></div><div class="stat"><div class="sl">Ready for Pickup</div><div class="sv">${readyPickup}</div></div><div class="stat"><div class="sl">Today's Revenue</div><div class="sv">${fmtR(todayRevenue)}</div></div></div></div>`; 
+    ca.innerHTML = `<div class="panel"><div class="pt">Staff Dashboard</div><div class="ps">Welcome, ${CU.name}</div><div class="stats"><div class="stat"><div class="sl">Active Orders</div><div class="sv">${activeOrders}</div></div><div class="stat"><div class="sl">Ready for Pickup</div><div class="sv">${readyPickup}</div></div><div class="stat"><div class="sl">Today's Revenue</div><div class="sv" style="font-size:24px">${fmtR(todayRevenue)}</div></div></div></div>`;
   },
-  
-  async orders(ca) { 
-    await reloadOrders(); 
+
+  async orders(ca) {
+    await reloadOrders();
     const statuses = ['pending', 'in-preparation', 'ready-for-pickup', 'completed', 'cancelled'];
     ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="tl"><div class="pt" style="margin-bottom:0">Orders</div></div><select class="fsel" id="status-filter" style="width:auto" onchange="filterOrders()"><option value="all">All Orders</option>${statuses.map(s => `<option value="${s}">${s}</option>`).join('')}</select></div><div class="ps">Manage orders and update status</div><div id="orders-list"></div></div>`;
     filterOrders();
   },
-  
-  async 'pickup-board'(ca) { 
-    await reloadOrders(); 
-    const pk = DB.orders.filter(o => o.type === 'pickup'); 
-    ca.innerHTML = `<div class="panel"><div class="pt">Pickup Board</div><div class="ps">Ready orders for collection</div><div class="pk-grid">${pk.map(o => `<div class="pk-tile ${o.status === 'ready-for-pickup' ? 'ready' : ''}" onclick="markCollected('${o.id}')"><div class="pk-num">${o.order_num || o.id}</div><div class="pk-customer">${escapeHtml(o.customer_name)}</div><div class="pk-status"><span class="b b${statusClass(o.status)}">${o.status}</span></div></div>`).join('')}</div></div>`; 
+
+  async 'pickup-board'(ca) {
+    await reloadOrders();
+    const pk = DB.orders.filter(o => o.type === 'pickup');
+    ca.innerHTML = `<div class="panel"><div class="pt">Pickup Board</div><div class="ps">Ready orders for collection</div><div class="pk-grid">${pk.map(o => `<div class="pk-tile ${o.status === 'ready-for-pickup' ? 'ready' : ''}" onclick="markCollected('${o.id}')"><div class="pk-num">${o.order_num || o.id}</div><div class="pk-customer">${escapeHtml(o.customer_name)}</div><div class="pk-status"><span class="b b${statusClass(o.status)}">${o.status}</span></div></div>`).join('')}</div></div>`;
   },
-  
-  async kitchen(ca) { 
-    await reloadOrders(); 
+
+  async kitchen(ca) {
+    await reloadOrders();
     const kitchenOrders = DB.orders.filter(o => o.status === 'pending' || o.status === 'in-preparation');
-    const ordersByStation = {};
-    
-    kitchenOrders.forEach(order => {
-      (order.items || []).forEach(item => {
-        const station = item.station || 'kitchen';
-        if (!ordersByStation[station]) ordersByStation[station] = [];
-        if (!ordersByStation[station].find(o => o.id === order.id)) {
-          ordersByStation[station].push(order);
-        }
-      });
-    });
-    
     const stationNames = { kitchen: 'MAIN KITCHEN', grill: 'GRILL STATION', fryer: 'FRYER STATION', drinks: 'DRINKS STATION', burger: 'BURGER STATION' };
-    
     ca.innerHTML = `<div class="panel"><div class="pt">Kitchen Display System</div><div class="ps">Live orders — all stations</div><div class="kc-grid">${kitchenOrders.map(order => {
       const itemsByStation = {};
       (order.items || []).forEach(item => {
@@ -883,7 +886,6 @@ const V = {
         if (!itemsByStation[station]) itemsByStation[station] = [];
         itemsByStation[station].push(item);
       });
-      
       return `<div class="kc ${order.type === 'pickup' ? 'pickup' : 'dinein'}">
         <div class="kc-header">
           <div class="kc-order-num">${order.order_num || order.id}</div>
@@ -906,99 +908,121 @@ const V = {
       </div>`;
     }).join('')}</div></div>`;
   },
-  
-  async tables(ca) { 
-    await reloadTables(); 
-    ca.innerHTML = `<div class="panel"><div class="pt">Table Management</div><div class="ps">Manage table status</div><div class="tg">${DB.tables.map(t => `<div class="tt ${t.status || 'free'}" onclick="manageTable('${t.id}')"><div class="tt-n">${t.num}</div><div class="tt-c">${t.status || 'free'}</div><div class="tt-c">${t.seats || 4} seats</div></div>`).join('')}</div></div>`; 
+
+  async tables(ca) {
+    await reloadTables();
+    ca.innerHTML = `<div class="panel"><div class="pt">Table Management</div><div class="ps">Manage table status</div><div class="tg">${DB.tables.map(t => `<div class="tt ${t.status || 'free'}" onclick="manageTable('${t.id}')"><div class="tt-n">${t.num}</div><div class="tt-c">${t.status || 'free'}</div><div class="tt-c">${t.seats || 4} seats</div></div>`).join('')}</div></div>`;
   },
-  
-  async reservations(ca) { 
-    await reloadReservations(); 
-    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Reservations</div><button class="btn btn-p btn-xs" onclick="newReservation()">+ New Reservation</button></div><div class="ps">Upcoming reservations</div><table class="tbl"><thead><tr><th>Customer</th><th>Date</th><th>Time</th><th>Guests</th><th>Table</th><th>Status</th><th></th></tr></thead><tbody>${DB.reservations.map(r => `<tr><td>${escapeHtml(r.customer_name)}</td><td>${r.date}</td><td>${r.time}</td><td>${r.guests}</td><td>Table ${r.table_num || '—'}</td><td><span class="b b${r.status || 'confirmed'}">${r.status || 'confirmed'}</span></td><td><button class="btn btn-xs btn-g" onclick="cancelReservation('${r.id}')">Cancel</button></td></tr>`).join('')}</tbody></table></div>`; 
+
+  async reservations(ca) {
+    await reloadReservations();
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Reservations</div><button class="btn btn-p btn-xs" onclick="newReservation()">+ New Reservation</button></div><div class="ps">Upcoming reservations</div><table class="tbl"><thead><tr><th>Customer</th><th>Date</th><th>Time</th><th>Guests</th><th>Table</th><th>Status</th><th></th></tr></thead><tbody>${DB.reservations.map(r => `<tr><td>${escapeHtml(r.customer_name)}</td><td>${r.date}</td><td>${r.time}</td><td>${r.guests}</td><td>Table ${r.table_num || '—'}</td><td><span class="b b${r.status || 'confirmed'}">${r.status || 'confirmed'}</span></td><td><button class="btn btn-xs btn-g" onclick="cancelReservation('${r.id}')">Cancel</button></td></tr>`).join('')}</tbody></table></div>`;
   },
-  
-  async billing(ca) { 
-    await reloadBills(); 
+
+  async billing(ca) {
+    await reloadBills();
     await reloadOrders();
     const completedOrders = DB.orders.filter(o => o.status === 'completed');
-    ca.innerHTML = `<div class="panel"><div class="pt">Billing</div><div class="ps">Completed orders and billing history</div><div class="stats"><div class="stat"><div class="sl">Completed Orders</div><div class="sv">${completedOrders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv">${fmtR(completedOrders.reduce((s, o) => s + orderTotal(o), 0))}</div></div></div><h3 style="margin-top:20px;margin-bottom:10px">Recent Orders</h3><table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>${DB.orders.slice(0, 20).map(o => `<tr><td>${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${fmtR(orderTotal(o))}</td><td>${(o.pay_method || 'cash').toUpperCase()}</td><td><span class="b b${statusClass(o.status)}">${o.status}</span></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">View</button></td></tr>`).join('')}</tbody></table></div>`; 
+    ca.innerHTML = `<div class="panel"><div class="pt">Billing</div><div class="ps">Completed orders and billing history</div><div class="stats"><div class="stat"><div class="sl">Completed Orders</div><div class="sv">${completedOrders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv" style="font-size:24px">${fmtR(completedOrders.reduce((s, o) => s + orderTotal(o), 0))}</div></div></div><h3 style="margin-top:20px;margin-bottom:10px;font-family:'Playfair Display',serif;font-weight:700;color:var(--text)">Recent Orders</h3><table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead><tbody>${DB.orders.slice(0, 20).map(o => `<tr><td>${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${fmtR(orderTotal(o))}</td><td>${(o.pay_method || 'cash').toUpperCase()}</td><td><span class="b b${statusClass(o.status)}">${o.status}</span></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">View</button></td></tr>`).join('')}</tbody></table></div>`;
   },
-  
-  async 'menu-view'(ca) { 
-    await reloadMenu(); 
+
+  // ── Menu Reference (waiter + chef) — now uses same card grid as customer portal ──
+  async 'menu-view'(ca) {
+    await reloadMenu();
     const mm = menuMap();
-    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Menu Reference</div><input type="text" class="sbox" placeholder="Search menu..." id="menu-search" onkeyup="searchMenu()"></div><div class="ps">Complete menu with prices and descriptions</div><div id="menu-view-content">${Object.entries(mm).map(([cat, items]) => `<div class="cat-title">${cat}</div><div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}" alt="${i.name}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div></div>`).join('')}</div></div>`; 
+    ca.innerHTML = `
+      <div class="panel">
+        <div class="toolbar">
+          <div class="pt" style="margin-bottom:0">Menu Reference</div>
+          <input type="text" class="sbox" placeholder="Search menu…" id="menu-search" onkeyup="searchMenu()">
+        </div>
+        <div class="ps">Complete menu with prices, descriptions and station assignments</div>
+        <div id="menu-view-content">
+          ${Object.entries(mm).map(([cat, items]) => `
+            <div class="cat-title">${catEmoji(cat)} ${cat}</div>
+            <div class="mgrid">
+              ${items.map(i => `
+                <div class="mc">
+                  <div class="mc-img">${i.img ? `<img src="${i.img}" alt="${escapeHtml(i.name)}">` : `<div class="mc-img-ph">${catEmoji(cat)}</div>`}</div>
+                  <div class="mc-body">
+                    <div class="mc-name">${escapeHtml(i.name)}</div>
+                    <div class="mc-desc">${escapeHtml((i.desc || '').substring(0, 60))}${(i.desc || '').length > 60 ? '...' : ''}</div>
+                    <div class="mc-footer">
+                      <div class="mc-price">R ${i.price}</div>
+                      <span class="sp sp-${i.station || 'kitchen'}">${(i.station || 'kitchen').toUpperCase()}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
   },
-  
-  async menu(ca) { 
-    await reloadMenu(); 
+
+  async menu(ca) {
+    await reloadMenu();
     await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
-    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Menu Management</div><div><button class="btn btn-p btn-xs" onclick="addMenuItem()">+ Add Item</button><button class="btn btn-g btn-xs" onclick="addCategory()" style="margin-left:8px">+ Add Category</button></div></div><div class="ps">Add, edit, or remove menu items with images</div><div id="menu-items-list"></div></div>`;
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Menu Management</div><div style="display:flex;gap:8px"><button class="btn btn-p btn-xs" onclick="addMenuItem()">+ Add Item</button><button class="btn btn-g btn-xs" onclick="addCategory()">+ Add Category</button></div></div><div class="ps">Add, edit, or remove menu items with images</div><div id="menu-items-list"></div></div>`;
     renderMenuManagement();
   },
-  
-  async staff(ca) { 
-    await reloadStaff(); 
-    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Staff Management</div><button class="btn btn-p btn-xs" onclick="addStaff()">+ Add Staff</button></div><div class="ps">Manage staff accounts and roles</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody>${DB.staffUsers.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${s.username}</td><td>${s.role}</td><td><button class="btn btn-xs btn-d" onclick="deleteStaff('${s.id}')">Delete</button> <button class="btn btn-xs btn-g" onclick="resetStaffPassword('${s.id}')">Reset Pass</button></td></tr>`).join('')}</tbody></table></div>`; 
+
+  async staff(ca) {
+    await reloadStaff();
+    ca.innerHTML = `<div class="panel"><div class="toolbar"><div class="pt">Staff Management</div><button class="btn btn-p btn-xs" onclick="addStaff()">+ Add Staff</button></div><div class="ps">Manage staff accounts and roles</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead><tbody>${DB.staffUsers.map(s => `<tr><td>${escapeHtml(s.name)}</td><td>${s.username}</td><td>${s.role}</td><td><button class="btn btn-xs btn-d" onclick="deleteStaff('${s.id}')">Delete</button> <button class="btn btn-xs btn-g" onclick="resetStaffPassword('${s.id}')">Reset Pass</button></td></tr>`).join('')}</tbody></table></div>`;
   },
-  
-  async clients(ca) { 
-    await reloadClients(); 
-    ca.innerHTML = `<div class="panel"><div class="pt">Customer Management</div><div class="ps">Registered customer accounts</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>Orders</th></tr></thead><tbody>${DB.clients.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.username}</td><td>${c.email || '—'}</td><td>${c.phone || '—'}</td><td><button class="btn btn-xs btn-g" onclick="viewCustomerOrders('${c.id}')">View Orders</button></td></tr>`).join('')}</tbody></table></div>`; 
+
+  async clients(ca) {
+    await reloadClients();
+    ca.innerHTML = `<div class="panel"><div class="pt">Customer Management</div><div class="ps">Registered customer accounts</div><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Phone</th><th>Orders</th></tr></thead><tbody>${DB.clients.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${c.username}</td><td>${c.email || '—'}</td><td>${c.phone || '—'}</td><td><button class="btn btn-xs btn-g" onclick="viewCustomerOrders('${c.id}')">View Orders</button></td></tr>`).join('')}</tbody></table></div>`;
   },
-  
-  async analytics(ca) { 
-    await reloadOrders(); 
+
+  async analytics(ca) {
+    await reloadOrders();
     const popularItems = {};
-    DB.orderItems.forEach(item => {
-      popularItems[item.name] = (popularItems[item.name] || 0) + item.qty;
-    });
+    DB.orderItems.forEach(item => { popularItems[item.name] = (popularItems[item.name] || 0) + item.qty; });
     const topItems = Object.entries(popularItems).sort((a,b) => b[1] - a[1]).slice(0, 5);
-    ca.innerHTML = `<div class="panel"><div class="pt">Analytics Dashboard</div><div class="ps">Sales and performance metrics</div><div class="stats"><div class="stat"><div class="sl">Total Orders</div><div class="sv">${DB.orders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv">${fmtR(DB.orders.filter(o => o.status === 'completed').reduce((s, o) => s + orderTotal(o), 0))}</div></div><div class="stat"><div class="sl">Avg Order Value</div><div class="sv">${fmtR(DB.orders.filter(o => o.status === 'completed').reduce((s, o) => s + orderTotal(o), 0) / Math.max(1, DB.orders.filter(o => o.status === 'completed').length))}</div></div></div><div class="panel" style="margin-top:20px"><div class="pt" style="font-size:18px">Popular Items</div><div>${topItems.map(([name, count], i) => `<div class="ci"><div class="ci-info"><div class="ci-name">${i+1}. ${escapeHtml(name)}</div></div><div class="ci-price">${count} sold</div></div>`).join('')}</div></div></div>`; 
+    const completed = DB.orders.filter(o => o.status === 'completed');
+    const totalRev = completed.reduce((s, o) => s + orderTotal(o), 0);
+    ca.innerHTML = `<div class="panel"><div class="pt">Analytics Dashboard</div><div class="ps">Sales and performance metrics</div><div class="stats"><div class="stat"><div class="sl">Total Orders</div><div class="sv">${DB.orders.length}</div></div><div class="stat"><div class="sl">Total Revenue</div><div class="sv" style="font-size:22px">${fmtR(totalRev)}</div></div><div class="stat"><div class="sl">Avg Order Value</div><div class="sv" style="font-size:22px">${fmtR(totalRev / Math.max(1, completed.length))}</div></div></div><div class="panel" style="margin-top:20px"><div class="pt" style="font-size:18px">Popular Items</div><div class="ps">Top sellers by quantity</div><div>${topItems.map(([name, count], i) => `<div class="ci"><div class="ci-info"><div class="ci-name">${i+1}. ${escapeHtml(name)}</div></div><div class="ci-price">${count} sold</div></div>`).join('')}</div></div></div>`;
   }
 };
 
-// Menu Management Functions
+// ── Menu Management ─────────────────────────────────────────────────────────
 async function renderMenuManagement() {
   const container = document.getElementById('menu-items-list');
   if (!container) return;
-  
   const categories = DB.menuCategories.sort((a,b) => (a.sort_order || 0) - (b.sort_order || 0));
   let html = '';
-  
   for (const cat of categories) {
     const items = DB.menuItems.filter(i => i.category_id === cat.id).sort((a,b) => (a.legacy_id || 0) - (b.legacy_id || 0));
-    
     html += `<div class="category-section">
       <div class="category-header">
-        <h2>${escapeHtml(cat.name)}</h2>
+        <h2>${catEmoji(cat.name)} ${escapeHtml(cat.name)}</h2>
         <button class="btn btn-xs btn-g" onclick="editCategory('${cat.id}')">✏️ Edit Category</button>
       </div>
       <table class="tbl">
-        <thead>
-          <tr><th style="width:60px">IMAGE</th><th>NAME</th><th>DESCRIPTION</th><th style="width:80px">PRICE</th><th style="width:100px">STATION</th><th style="width:140px">ACTIONS</th></tr>
-        </thead>
+        <thead><tr><th style="width:60px">IMAGE</th><th>NAME</th><th>DESCRIPTION</th><th style="width:80px">PRICE</th><th style="width:110px">STATION</th><th style="width:150px">ACTIONS</th></tr></thead>
         <tbody>`;
-    
     if (items.length === 0) {
-      html += `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--dim)">No items in this category. Click "Add Item" to create one.</td></tr>`;
+      html += `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--dim)">No items in this category. Click "+ Add Item" to create one.</td></tr>`;
     } else {
       for (const item of items) {
         html += `<tr>
-          <td><div onclick="editItemPhoto('${item.id}')" style="cursor:pointer">${item.image_data ? `<img src="${item.image_data}" style="width:50px;height:50px;border-radius:8px;object-fit:cover">` : `<div style="width:50px;height:50px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>`}</div></td>
+          <td><div onclick="editItemPhoto('${item.id}')" style="cursor:pointer">${item.image_data ? `<img src="${item.image_data}" style="width:50px;height:50px;border-radius:8px;object-fit:cover">` : `<div style="width:50px;height:50px;border-radius:8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer">📷</div>`}</div></td>
           <td><strong style="color:var(--text)">${escapeHtml(item.name)}</strong></td>
-          <td style="max-width:300px">${escapeHtml((item.description || '').substring(0, 80))}${(item.description || '').length > 80 ? '...' : ''}</td>
+          <td style="max-width:260px;color:var(--dim)">${escapeHtml((item.description || '').substring(0, 80))}${(item.description || '').length > 80 ? '...' : ''}</td>
           <td style="color:var(--gold-l);font-weight:700">R ${parseFloat(item.price).toFixed(2)}</td>
           <td><span class="sp sp-${item.station || 'kitchen'}">${(item.station || 'kitchen').toUpperCase()}</span></td>
-          <td>
+          <td style="white-space:nowrap">
             <button class="btn btn-xs btn-g" onclick="editMenuItem('${item.id}')">✏️ Edit</button>
-            <button class="btn btn-xs btn-i" onclick="editItemPhoto('${item.id}')">📷 Photo</button>
-            <button class="btn btn-xs btn-d" onclick="deleteMenuItem('${item.id}')">🗑 Remove</button>
+            <button class="btn btn-xs btn-i" onclick="editItemPhoto('${item.id}')">📷</button>
+            <button class="btn btn-xs btn-d" onclick="deleteMenuItem('${item.id}')">🗑</button>
           </td>
         </tr>`;
       }
     }
-    html += `</tbody></tr></div>`;
+    html += `</tbody></table></div>`;
   }
   container.innerHTML = html;
 }
@@ -1012,7 +1036,7 @@ function editItemPhoto(itemId) {
     <div class="mt">Update Photo</div>
     <div class="ms">${escapeHtml(item?.name)}</div>
     <div style="text-align:center;margin-bottom:16px">
-      ${item?.image_data ? `<img src="${item.image_data}" style="max-width:200px;max-height:150px;border-radius:8px;margin-bottom:10px">` : '<div style="padding:20px;background:var(--bg3);border-radius:8px;margin-bottom:10px">📷 No photo yet</div>'}
+      ${item?.image_data ? `<img src="${item.image_data}" style="max-width:200px;max-height:150px;border-radius:8px;margin-bottom:10px">` : '<div style="padding:20px;background:var(--bg3);border-radius:8px;margin-bottom:10px;display:inline-block">📷 No photo yet</div>'}
     </div>
     <div class="fg"><label>Upload New Photo</label><input type="file" id="photo-file" accept="image/jpeg,image/png,image/jpg,image/webp"></div>
     <div class="fg"><label>Or Image URL</label><input class="fi2" id="photo-url" placeholder="https://..."></div>
@@ -1021,39 +1045,25 @@ function editItemPhoto(itemId) {
       <button class="btn btn-d" onclick="removeItemPhoto()" ${!item?.image_data ? 'disabled style="opacity:0.5"' : ''}>Remove Photo</button>
       <button class="btn btn-p" onclick="saveItemPhoto()">Save Photo</button>
     </div>
-  `, 'md');
+  `);
 }
 
 async function saveItemPhoto() {
   const fileInput = document.getElementById('photo-file');
   const urlInput = document.getElementById('photo-url');
   let imageData = null;
-  
   if (fileInput && fileInput.files && fileInput.files[0]) {
     const file = fileInput.files[0];
     const reader = new FileReader();
-    imageData = await new Promise((resolve) => {
-      reader.onload = (e) => resolve(e.target.result);
-      reader.readAsDataURL(file);
-    });
+    imageData = await new Promise((resolve) => { reader.onload = (e) => resolve(e.target.result); reader.readAsDataURL(file); });
   } else if (urlInput && urlInput.value.trim()) {
     imageData = urlInput.value.trim();
   }
-  
-  if (!imageData && currentEditingItemId) {
-    toast('Please select an image or provide a URL', 'err');
-    return;
-  }
-  
+  if (!imageData && currentEditingItemId) { toast('Please select an image or provide a URL', 'err'); return; }
   showLoader('Updating photo...');
   const { error } = await sb.from('menu_items').update({ image_data: imageData }).eq('id', currentEditingItemId);
   hideLoader();
-  
-  if (error) {
-    toast('Failed to update photo', 'err');
-    return;
-  }
-  
+  if (error) { toast('Failed to update photo', 'err'); return; }
   await reloadMenu();
   closeM();
   if (CV === 'menu') renderMenuManagement();
@@ -1065,10 +1075,7 @@ async function removeItemPhoto() {
   showLoader('Removing photo...');
   const { error } = await sb.from('menu_items').update({ image_data: null }).eq('id', currentEditingItemId);
   hideLoader();
-  if (error) {
-    toast('Failed to remove photo', 'err');
-    return;
-  }
+  if (error) { toast('Failed to remove photo', 'err'); return; }
   await reloadMenu();
   closeM();
   if (CV === 'menu') renderMenuManagement();
@@ -1102,34 +1109,16 @@ async function saveMenuItem() {
   const station = document.getElementById('item-station')?.value;
   const legacy_id = parseInt(document.getElementById('item-legacy')?.value) || DB.menuItems.length + 1;
   const photoFile = document.getElementById('item-photo')?.files[0];
-  
-  if (!name || !price) {
-    toast('Please fill in name and price', 'err');
-    return;
-  }
-  
+  if (!name || !price) { toast('Please fill in name and price', 'err'); return; }
   showLoader('Saving menu item...');
-  
   let imageData = null;
   if (photoFile) {
     const reader = new FileReader();
-    imageData = await new Promise((resolve) => {
-      reader.onload = (e) => resolve(e.target.result);
-      reader.readAsDataURL(photoFile);
-    });
+    imageData = await new Promise((resolve) => { reader.onload = (e) => resolve(e.target.result); reader.readAsDataURL(photoFile); });
   }
-  
-  const { error } = await sb.from('menu_items').insert({
-    name, price, category_id, description, station,
-    legacy_id, image_data: imageData,
-    tags: [], allergens: '', calories: ''
-  });
+  const { error } = await sb.from('menu_items').insert({ name, price, category_id, description, station, legacy_id, image_data: imageData, tags: [], allergens: '', calories: '' });
   hideLoader();
-  
-  if (error) {
-    toast('Failed to save item', 'err');
-    return;
-  }
+  if (error) { toast('Failed to save item', 'err'); return; }
   await reloadMenu();
   closeM();
   if (CV === 'menu') renderMenuManagement();
@@ -1169,17 +1158,10 @@ async function updateMenuItem(itemId) {
   const description = document.getElementById('item-desc')?.value;
   const station = document.getElementById('item-station')?.value;
   const legacy_id = parseInt(document.getElementById('item-legacy')?.value);
-  
   showLoader('Updating menu item...');
-  const { error } = await sb.from('menu_items').update({
-    name, price, category_id, description, station, legacy_id
-  }).eq('id', itemId);
+  const { error } = await sb.from('menu_items').update({ name, price, category_id, description, station, legacy_id }).eq('id', itemId);
   hideLoader();
-  
-  if (error) {
-    toast('Failed to update item', 'err');
-    return;
-  }
+  if (error) { toast('Failed to update item', 'err'); return; }
   await reloadMenu();
   closeM();
   if (CV === 'menu') renderMenuManagement();
@@ -1191,10 +1173,7 @@ async function deleteMenuItem(itemId) {
   showLoader('Deleting...');
   const { error } = await sb.from('menu_items').delete().eq('id', itemId);
   hideLoader();
-  if (error) {
-    toast('Failed to delete item', 'err');
-    return;
-  }
+  if (error) { toast('Failed to delete item', 'err'); return; }
   await reloadMenu();
   if (CV === 'menu') renderMenuManagement();
   toast('Item deleted', 'ok');
@@ -1213,17 +1192,11 @@ function addCategory() {
 async function saveCategory() {
   const name = document.getElementById('cat-name')?.value;
   const sort_order = parseInt(document.getElementById('cat-order')?.value);
-  if (!name) {
-    toast('Please enter a category name', 'err');
-    return;
-  }
+  if (!name) { toast('Please enter a category name', 'err'); return; }
   showLoader('Saving category...');
   const { error } = await sb.from('menu_categories').insert({ name, sort_order });
   hideLoader();
-  if (error) {
-    toast('Failed to save category', 'err');
-    return;
-  }
+  if (error) { toast('Failed to save category', 'err'); return; }
   await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
   closeM();
   if (CV === 'menu') renderMenuManagement();
@@ -1248,24 +1221,21 @@ async function updateCategory(catId) {
   showLoader('Updating category...');
   const { error } = await sb.from('menu_categories').update({ name, sort_order }).eq('id', catId);
   hideLoader();
-  if (error) {
-    toast('Failed to update category', 'err');
-    return;
-  }
+  if (error) { toast('Failed to update category', 'err'); return; }
   await sb.from('menu_categories').select('*').then(res => { if (res.data) DB.menuCategories = res.data; });
   closeM();
   if (CV === 'menu') renderMenuManagement();
   toast('Category updated', 'ok');
 }
 
-// Order Management Functions
+// ── Order Management ─────────────────────────────────────────────────────────
 async function filterOrders() {
   const filter = document.getElementById('status-filter')?.value || 'all';
   let filtered = DB.orders;
   if (filter !== 'all') filtered = filtered.filter(o => o.status === filter);
   const container = document.getElementById('orders-list');
   if (!container) return;
-  container.innerHTML = `<table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${filtered.map(o => `<tr><td style="font-weight:600">${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${(o.items || []).map(it => `${it.qty}× ${escapeHtml(it.name)}`).join(', ')}</td><td>${fmtR(orderTotal(o))}</td><td><select class="fsel" style="width:120px" onchange="updateOrderStatus('${o.id}', this.value)"><option ${o.status === 'pending' ? 'selected' : ''}>pending</option><option ${o.status === 'in-preparation' ? 'selected' : ''}>in-preparation</option><option ${o.status === 'ready-for-pickup' ? 'selected' : ''}>ready-for-pickup</option><option ${o.status === 'completed' ? 'selected' : ''}>completed</option><option ${o.status === 'cancelled' ? 'selected' : ''}>cancelled</option></select></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">Slip</button></td></tr>`).join('')}</tbody></table>`;
+  container.innerHTML = `<table class="tbl"><thead><tr><th>Order #</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>${filtered.map(o => `<tr><td style="font-weight:600">${o.order_num || o.id}</td><td>${escapeHtml(o.customer_name || 'Table ' + o.table_num)}</td><td>${(o.items || []).map(it => `${it.qty}× ${escapeHtml(it.name)}`).join(', ')}</td><td>${fmtR(orderTotal(o))}</td><td><select class="fsel" style="width:130px" onchange="updateOrderStatus('${o.id}', this.value)"><option ${o.status === 'pending' ? 'selected' : ''}>pending</option><option ${o.status === 'in-preparation' ? 'selected' : ''}>in-preparation</option><option ${o.status === 'ready-for-pickup' ? 'selected' : ''}>ready-for-pickup</option><option ${o.status === 'completed' ? 'selected' : ''}>completed</option><option ${o.status === 'cancelled' ? 'selected' : ''}>cancelled</option></select></td><td><button class="btn btn-xs btn-g" onclick="showSlip('${o.id}')">Slip</button></td></tr>`).join('')}</tbody></table>`;
 }
 
 async function updateOrderStatus(orderId, newStatus) {
@@ -1287,7 +1257,7 @@ async function markCollected(orderId) {
   toast('Order marked as collected!', 'ok');
 }
 
-// Staff Management Functions
+// ── Staff Management ─────────────────────────────────────────────────────────
 function addStaff() {
   openM(`
     <div class="mt">Add Staff Member</div>
@@ -1305,17 +1275,11 @@ async function saveStaff() {
   const username = document.getElementById('staff-username')?.value;
   const password = document.getElementById('staff-password')?.value;
   const role = document.getElementById('staff-role')?.value;
-  if (!name || !username) {
-    toast('Please fill in name and username', 'err');
-    return;
-  }
+  if (!name || !username) { toast('Please fill in name and username', 'err'); return; }
   showLoader('Adding staff...');
   const { error } = await sb.from('staff_users').insert({ name, username, password, role });
   hideLoader();
-  if (error) {
-    toast('Failed to add staff', 'err');
-    return;
-  }
+  if (error) { toast('Failed to add staff', 'err'); return; }
   await reloadStaff();
   closeM();
   if (CV === 'staff') V.staff(document.getElementById('ca'));
@@ -1327,10 +1291,7 @@ async function deleteStaff(id) {
   showLoader('Deleting...');
   const { error } = await sb.from('staff_users').delete().eq('id', id);
   hideLoader();
-  if (error) {
-    toast('Failed to delete staff', 'err');
-    return;
-  }
+  if (error) { toast('Failed to delete staff', 'err'); return; }
   await reloadStaff();
   if (CV === 'staff') V.staff(document.getElementById('ca'));
   toast('Staff deleted', 'ok');
@@ -1340,14 +1301,11 @@ async function resetStaffPassword(id) {
   showLoader('Resetting password...');
   const { error } = await sb.from('staff_users').update({ password: 'pass' }).eq('id', id);
   hideLoader();
-  if (error) {
-    toast('Failed to reset password', 'err');
-    return;
-  }
+  if (error) { toast('Failed to reset password', 'err'); return; }
   toast('Password reset to "pass"', 'ok');
 }
 
-// Table Management Functions
+// ── Table Management ─────────────────────────────────────────────────────────
 function manageTable(tableId) {
   const table = DB.tables.find(t => t.id === tableId);
   openM(`
@@ -1365,10 +1323,7 @@ async function updateTable(tableId) {
   showLoader('Updating table...');
   const { error } = await sb.from('restaurant_tables').update({ status, seats }).eq('id', tableId);
   hideLoader();
-  if (error) {
-    toast('Failed to update table', 'err');
-    return;
-  }
+  if (error) { toast('Failed to update table', 'err'); return; }
   await reloadTables();
   closeM();
   if (CV === 'tables') V.tables(document.getElementById('ca'));
@@ -1394,17 +1349,11 @@ async function saveReservation() {
   const time = document.getElementById('res-time')?.value;
   const guests = parseInt(document.getElementById('res-guests')?.value);
   const table_num = document.getElementById('res-table')?.value || null;
-  if (!customer_name || !date || !time) {
-    toast('Please fill in all required fields', 'err');
-    return;
-  }
+  if (!customer_name || !date || !time) { toast('Please fill in all required fields', 'err'); return; }
   showLoader('Creating reservation...');
   const { error } = await sb.from('reservations').insert({ customer_name, date, time, guests, table_num, status: 'confirmed' });
   hideLoader();
-  if (error) {
-    toast('Failed to create reservation', 'err');
-    return;
-  }
+  if (error) { toast('Failed to create reservation', 'err'); return; }
   await reloadReservations();
   closeM();
   if (CV === 'reservations') V.reservations(document.getElementById('ca'));
@@ -1416,10 +1365,7 @@ async function cancelReservation(resId) {
   showLoader('Cancelling...');
   const { error } = await sb.from('reservations').delete().eq('id', resId);
   hideLoader();
-  if (error) {
-    toast('Failed to cancel reservation', 'err');
-    return;
-  }
+  if (error) { toast('Failed to cancel reservation', 'err'); return; }
   await reloadReservations();
   if (CV === 'reservations') V.reservations(document.getElementById('ca'));
   toast('Reservation cancelled', 'ok');
@@ -1436,97 +1382,127 @@ function viewCustomerOrders(clientId) {
   `, 'md-wide');
 }
 
+// ── Menu Search (staff view) ──────────────────────────────────────────────────
 function searchMenu() {
   const term = document.getElementById('menu-search')?.value.toLowerCase();
-  const items = allItems().filter(i => i.name.toLowerCase().includes(term) || (i.desc && i.desc.toLowerCase().includes(term)));
   const container = document.getElementById('menu-view-content');
   if (!container) return;
+  const mm = menuMap();
   if (!term) {
-    const mm = menuMap();
-    container.innerHTML = Object.entries(mm).map(([cat, items]) => `<div class="cat-title">${cat}</div><div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div></div>`).join('');
+    container.innerHTML = Object.entries(mm).map(([cat, items]) => `
+      <div class="cat-title">${catEmoji(cat)} ${cat}</div>
+      <div class="mgrid">
+        ${items.map(i => `
+          <div class="mc">
+            <div class="mc-img">${i.img ? `<img src="${i.img}" alt="${escapeHtml(i.name)}">` : `<div class="mc-img-ph">${catEmoji(cat)}</div>`}</div>
+            <div class="mc-body">
+              <div class="mc-name">${escapeHtml(i.name)}</div>
+              <div class="mc-desc">${escapeHtml((i.desc || '').substring(0, 60))}${(i.desc || '').length > 60 ? '...' : ''}</div>
+              <div class="mc-footer">
+                <div class="mc-price">R ${i.price}</div>
+                <span class="sp sp-${i.station || 'kitchen'}">${(i.station || 'kitchen').toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
   } else {
-    container.innerHTML = `<div class="mgrid">${items.map(i => `<div class="mic"><div class="mic-img">${i.img ? `<img src="${i.img}">` : `<div class="mic-img-ph">🍽</div>`}</div><div class="mic-body"><div class="mi-name">${escapeHtml(i.name)}</div><div class="mi-price">R ${i.price}</div><div class="mi-desc">${escapeHtml((i.desc || '').substring(0, 80))}</div></div></div>`).join('')}</div>`;
+    const filtered = allItems().filter(i => i.name.toLowerCase().includes(term) || (i.desc && i.desc.toLowerCase().includes(term)));
+    container.innerHTML = `<div class="mgrid">${filtered.map(i => `
+      <div class="mc">
+        <div class="mc-img">${i.img ? `<img src="${i.img}" alt="${escapeHtml(i.name)}">` : `<div class="mc-img-ph">🍽</div>`}</div>
+        <div class="mc-body">
+          <div class="mc-name">${escapeHtml(i.name)}</div>
+          <div class="mc-desc">${escapeHtml((i.desc || '').substring(0, 60))}${(i.desc || '').length > 60 ? '...' : ''}</div>
+          <div class="mc-footer">
+            <div class="mc-price">R ${i.price}</div>
+            <span class="sp sp-${i.station || 'kitchen'}">${(i.station || 'kitchen').toUpperCase()}</span>
+          </div>
+        </div>
+      </div>
+    `).join('')}</div>`;
   }
 }
 
-// Slip and PDF Functions (Simplified - No EFT)
-function buildSlipData(ordId) { 
-  const o = DB.orders.find(x => x.id === ordId); 
-  if (!o) return null; 
-  const total = orderTotal(o); 
-  const tax = Math.round(total * 15 / 115); 
-  const excl = total - tax; 
-  const n = new Date(); 
-  const date = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}/${n.getFullYear()}`; 
-  const time = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; 
-  return { o, total, tax, excl, date, time }; 
+// ── Slip & PDF ────────────────────────────────────────────────────────────────
+function buildSlipData(ordId) {
+  const o = DB.orders.find(x => x.id === ordId);
+  if (!o) return null;
+  const total = orderTotal(o);
+  const tax = Math.round(total * 15 / 115);
+  const excl = total - tax;
+  const n = new Date();
+  const date = `${String(n.getDate()).padStart(2,'0')}/${String(n.getMonth()+1).padStart(2,'0')}/${n.getFullYear()}`;
+  const time = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  return { o, total, tax, excl, date, time };
 }
 
-function slipHTML(ordId) { 
-  const d = buildSlipData(ordId); 
-  if (!d) return ''; 
-  const { o, total, tax, excl, date, time } = d; 
-  const isPickup = o.type === 'pickup'; 
-  return `<div class="slip"><span class="slip-teeth"></span><div class="slip-logo">THE GRAND BRANCH</div><div class="slip-store">KwaZulu-Natal, Durban · Tel: 031 000 1234<br>VAT Reg: 4123456789<br>${date} ${time} · ${isPickup ? 'TAKE AWAY / PICKUP' : 'DINE IN'}</div><div class="slip-line"><span>Order:</span><span><b>${o.order_num || o.id}</b></span></div>${isPickup ? `<div class="slip-line"><span>Customer:</span><span>${escapeHtml(o.customer_name)}</span></div>` : `<div class="slip-line"><span>Table:</span><span>${o.table_num}</span></div>`}<hr class="slip-sep"><div class="slip-sec">Items</div>${(o.items || []).map(it => `<div class="slip-line" style="font-weight:600">${it.qty} × ${it.name.substring(0, 24).toUpperCase()}</div><div class="slip-line" style="color:#555;padding-left:12px;margin-bottom:5px"><span>@ R${it.price} each</span><span>R ${it.price * it.qty}</span></div>`).join('')}<hr class="slip-sep"><div class="slip-line"><span>Subtotal</span><span>R ${total}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax excl.</span><span>R ${excl}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax incl. @ 15%</span><span>R ${tax}</span></div><hr class="slip-sep"><div class="slip-line" style="font-size:13px"><span><b>TOTAL</b></span><span><b>R ${total}</b></span></div><div class="slip-line"><span>Payment</span><span>${(o.pay_method || 'Cash').toUpperCase()}</span></div><div class="slip-st paid">✓ PAYMENT DUE ON COLLECTION</div>${isPickup ? `<hr class="slip-sep"><div class="slip-sec">Pickup Number</div><div class="slip-big">${o.order_num || o.id}</div>` : ''}<hr class="slip-sep"><div style="text-align:center;font-size:10px;color:#555;line-height:1.8">Thank you for dining with us!<br>${isPickup ? 'Present this slip when collecting your order.<br>' : ''}www.thegrandbranch.co.za</div><span class="slip-teeth btm"></span></div>`; 
+function slipHTML(ordId) {
+  const d = buildSlipData(ordId);
+  if (!d) return '';
+  const { o, total, tax, excl, date, time } = d;
+  const isPickup = o.type === 'pickup';
+  return `<div class="slip"><span class="slip-teeth"></span><div class="slip-logo">THE GRAND BRANCH</div><div class="slip-store">KwaZulu-Natal, Durban · Tel: 031 000 1234<br>VAT Reg: 4123456789<br>${date} ${time} · ${isPickup ? 'TAKE AWAY / PICKUP' : 'DINE IN'}</div><div class="slip-line"><span>Order:</span><span><b>${o.order_num || o.id}</b></span></div>${isPickup ? `<div class="slip-line"><span>Customer:</span><span>${escapeHtml(o.customer_name)}</span></div>` : `<div class="slip-line"><span>Table:</span><span>${o.table_num}</span></div>`}<hr class="slip-sep"><div class="slip-sec">Items</div>${(o.items || []).map(it => `<div class="slip-line" style="font-weight:600">${it.qty} × ${it.name.substring(0,24).toUpperCase()}</div><div class="slip-line" style="color:#555;padding-left:12px;margin-bottom:5px"><span>@ R${it.price} each</span><span>R ${it.price * it.qty}</span></div>`).join('')}<hr class="slip-sep"><div class="slip-line"><span>Subtotal</span><span>R ${total}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax excl.</span><span>R ${excl}</span></div><div class="slip-line" style="color:#555;font-size:10.5px"><span>Tax incl. @ 15%</span><span>R ${tax}</span></div><hr class="slip-sep"><div class="slip-line" style="font-size:13px"><span><b>TOTAL</b></span><span><b>R ${total}</b></span></div><div class="slip-line"><span>Payment</span><span>${(o.pay_method || 'Cash').toUpperCase()}</span></div><div class="slip-st paid">✓ PAYMENT DUE ON COLLECTION</div>${isPickup ? `<hr class="slip-sep"><div class="slip-sec">Pickup Number</div><div class="slip-big">${o.order_num || o.id}</div>` : ''}<hr class="slip-sep"><div style="text-align:center;font-size:10px;color:#555;line-height:1.8">Thank you for dining with us!<br>${isPickup ? 'Present this slip when collecting your order.<br>' : ''}www.thegrandbranch.co.za</div><span class="slip-teeth btm"></span></div>`;
 }
 
-function showSlip(ordId) { 
-  openM(`<div class="mt">Order Slip</div><div class="ms">${ordId}</div>${slipHTML(ordId)}<div class="mf"><button class="btn btn-g" onclick="closeM()">Close</button><button class="btn btn-p" onclick="dlPDF('${ordId}')">⬇ Download PDF</button></div>`, 'md-slip'); 
+function showSlip(ordId) {
+  openM(`<div class="mt">Order Slip</div><div class="ms">${ordId}</div>${slipHTML(ordId)}<div class="mf"><button class="btn btn-g" onclick="closeM()">Close</button><button class="btn btn-p" onclick="dlPDF('${ordId}')">⬇ Download PDF</button></div>`, 'md-slip');
 }
 
-function dlPDF(ordId) { 
-  const d = buildSlipData(ordId); 
-  if (!d) { toast('Order not found.', 'err'); return; } 
-  const { o, total, tax, excl, date, time } = d; 
-  try { 
-    const { jsPDF } = window.jspdf; 
-    const doc = new jsPDF({ unit: 'mm', format: [80, 220] }); 
-    const W = 80, LP = 6; 
-    let y = 10; 
-    const ln = (txt, align = 'L', sz = 9, bold = false) => { doc.setFontSize(sz); doc.setFont('courier', bold ? 'bold' : 'normal'); const x = align === 'C' ? W / 2 : align === 'R' ? W - LP : LP; doc.text(String(txt), x, y, { align: align === 'C' ? 'center' : align === 'R' ? 'right' : 'left' }); y += sz > 11 ? 6 : 5; }; 
-    const sep = () => { doc.setDrawColor(180); doc.setLineWidth(0.15); doc.setLineDashPattern([1, 1], 0); doc.line(LP, y, W - LP, y); doc.setLineDashPattern([], 0); y += 5; }; 
-    const row = (l, r, sz = 8.5) => { doc.setFontSize(sz); doc.setFont('courier', 'normal'); doc.text(l, LP, y); doc.text(r, W - LP, y, { align: 'right' }); y += 5; }; 
-    ln('THE GRAND BRANCH', 'C', 14, true); 
-    ln('KwaZulu-Natal, Durban', 'C', 7); 
-    ln('Tel: 031 000 1234', 'C', 7); 
-    ln('VAT Reg: 4123456789', 'C', 7); 
-    ln(`${date} ${time} · ${o.type === 'pickup' ? 'TAKE AWAY' : 'DINE IN'}`, 'C', 7); 
-    sep(); 
-    row('Order: ' + (o.order_num || o.id), ''); 
-    row(o.type === 'pickup' ? 'Customer: ' + (o.customer_name || '') : 'Table: ' + (o.table_num || ''), ''); 
-    sep(); 
-    ln('ITEMS', 'L', 8, true); 
-    (o.items || []).forEach(it => { doc.setFontSize(8.5); doc.setFont('courier', 'bold'); doc.text(`${it.qty} x ${it.name.substring(0, 22).toUpperCase()}`, LP, y); y += 5; doc.setFont('courier', 'normal'); doc.text(`  @ R${it.price}`, LP, y); doc.text(`R ${it.price * it.qty}`, W - LP, y, { align: 'right' }); y += 5; }); 
-    sep(); 
-    row('SUBTOTAL', `R ${total}`, 9); 
-    row('Tax excl.', `R ${excl}`, 7.5); 
-    row('Tax @ 15%', `R ${tax}`, 7.5); 
-    sep(); 
-    doc.setFontSize(11); doc.setFont('courier', 'bold'); doc.text('TOTAL', LP, y); doc.text(`R ${total}`, W - LP, y, { align: 'right' }); y += 7; 
-    doc.setFontSize(8); doc.setFont('courier', 'normal'); row('Payment: ' + (o.pay_method || 'Cash').toUpperCase(), ''); 
-    sep(); 
-    doc.setFontSize(9); doc.setFont('courier', 'bold'); doc.text('PAYMENT DUE ON COLLECTION', W / 2, y, { align: 'center' }); y += 7; 
-    if (o.type === 'pickup') { sep(); ln('PICKUP NUMBER', 'C', 8, true); y += 2; doc.setFontSize(28); doc.setFont('courier', 'bold'); doc.text(o.order_num || o.id, W / 2, y, { align: 'center' }); y += 14; } 
-    sep(); 
-    doc.setFontSize(7); doc.setFont('courier', 'normal'); doc.text('Thank you for dining with us!', W / 2, y, { align: 'center' }); y += 5; doc.text('www.thegrandbranch.co.za', W / 2, y, { align: 'center' }); 
-    doc.save(`TGB-Slip-${o.order_num || o.id}.pdf`); 
-    toast('Receipt saved as PDF.', 'ok'); 
-    closeM(); 
-  } catch (e) { toast('PDF failed.', 'err'); console.error(e); } 
+function dlPDF(ordId) {
+  const d = buildSlipData(ordId);
+  if (!d) { toast('Order not found.', 'err'); return; }
+  const { o, total, tax, excl, date, time } = d;
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: [80, 220] });
+    const W = 80, LP = 6;
+    let y = 10;
+    const ln = (txt, align = 'L', sz = 9, bold = false) => { doc.setFontSize(sz); doc.setFont('courier', bold ? 'bold' : 'normal'); const x = align === 'C' ? W / 2 : align === 'R' ? W - LP : LP; doc.text(String(txt), x, y, { align: align === 'C' ? 'center' : align === 'R' ? 'right' : 'left' }); y += sz > 11 ? 6 : 5; };
+    const sep = () => { doc.setDrawColor(180); doc.setLineWidth(0.15); doc.setLineDashPattern([1,1], 0); doc.line(LP, y, W - LP, y); doc.setLineDashPattern([], 0); y += 5; };
+    const row = (l, r, sz = 8.5) => { doc.setFontSize(sz); doc.setFont('courier', 'normal'); doc.text(l, LP, y); doc.text(r, W - LP, y, { align: 'right' }); y += 5; };
+    ln('THE GRAND BRANCH', 'C', 14, true);
+    ln('KwaZulu-Natal, Durban', 'C', 7);
+    ln('Tel: 031 000 1234', 'C', 7);
+    ln('VAT Reg: 4123456789', 'C', 7);
+    ln(`${date} ${time} · ${o.type === 'pickup' ? 'TAKE AWAY' : 'DINE IN'}`, 'C', 7);
+    sep();
+    row('Order: ' + (o.order_num || o.id), '');
+    row(o.type === 'pickup' ? 'Customer: ' + (o.customer_name || '') : 'Table: ' + (o.table_num || ''), '');
+    sep();
+    ln('ITEMS', 'L', 8, true);
+    (o.items || []).forEach(it => { doc.setFontSize(8.5); doc.setFont('courier', 'bold'); doc.text(`${it.qty} x ${it.name.substring(0,22).toUpperCase()}`, LP, y); y += 5; doc.setFont('courier', 'normal'); doc.text(`  @ R${it.price}`, LP, y); doc.text(`R ${it.price * it.qty}`, W - LP, y, { align: 'right' }); y += 5; });
+    sep();
+    row('SUBTOTAL', `R ${total}`, 9);
+    row('Tax excl.', `R ${excl}`, 7.5);
+    row('Tax @ 15%', `R ${tax}`, 7.5);
+    sep();
+    doc.setFontSize(11); doc.setFont('courier', 'bold'); doc.text('TOTAL', LP, y); doc.text(`R ${total}`, W - LP, y, { align: 'right' }); y += 7;
+    doc.setFontSize(8); doc.setFont('courier', 'normal'); row('Payment: ' + (o.pay_method || 'Cash').toUpperCase(), '');
+    sep();
+    doc.setFontSize(9); doc.setFont('courier', 'bold'); doc.text('PAYMENT DUE ON COLLECTION', W / 2, y, { align: 'center' }); y += 7;
+    if (o.type === 'pickup') { sep(); ln('PICKUP NUMBER', 'C', 8, true); y += 2; doc.setFontSize(28); doc.setFont('courier', 'bold'); doc.text(o.order_num || o.id, W / 2, y, { align: 'center' }); y += 14; }
+    sep();
+    doc.setFontSize(7); doc.setFont('courier', 'normal'); doc.text('Thank you for dining with us!', W / 2, y, { align: 'center' }); y += 5; doc.text('www.thegrandbranch.co.za', W / 2, y, { align: 'center' });
+    doc.save(`TGB-Slip-${o.order_num || o.id}.pdf`);
+    toast('Receipt saved as PDF.', 'ok');
+    closeM();
+  } catch (e) { toast('PDF failed.', 'err'); console.error(e); }
 }
 
-// Password Reset Functions
+// ── Password Reset ────────────────────────────────────────────────────────────
 function showForgot(userType) { resetUserType = userType; document.getElementById('rst-type-badge').innerHTML = `<span class="b ${userType === 'staff' ? 'bocc' : 'bonl'}">${userType === 'staff' ? 'Staff Account' : 'Customer Account'}</span>`; rstShowStep(1); show('reset-screen'); }
 function backToLogin() { show('login-screen'); const cl = document.getElementById('cforgot'); if (cl) cl.style.display = 'none'; }
 function rst1Again() { rstShowStep(1); document.getElementById('rst-email').value = ''; }
 function rstShowStep(n) { document.querySelectorAll('.reset-step').forEach(s => s.classList.remove('active')); const el = document.getElementById(`rst-${n}`); if (el) el.classList.add('active'); }
-function genToken() { const arr = new Uint8Array(32); crypto.getRandomValues(arr); return Array.from(arr, b => b.toString(16).padStart(2, '0')).join(''); }
+function genToken() { const arr = new Uint8Array(32); crypto.getRandomValues(arr); return Array.from(arr, b => b.toString(16).padStart(2,'0')).join(''); }
 async function sendResetLink() { const rawEmail = document.getElementById('rst-email').value.trim(); const email = rawEmail.toLowerCase(); const errEl = document.getElementById('rst-err1'); errEl.style.display = 'none'; if (!rawEmail) { errEl.textContent = 'Please enter your email address.'; errEl.style.display = 'block'; return; } const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/; if (!emailRx.test(email)) { errEl.textContent = 'Please enter a valid email address.'; errEl.style.display = 'block'; return; } if (resetUserType === 'staff') { errEl.textContent = 'Staff passwords can only be reset by a manager.'; errEl.style.display = 'block'; return; } showLoader('Looking up account…'); const { data } = await sb.from('clients').select('id,name,email').eq('email', email).limit(1); if (!data || !data.length) { hideLoader(); errEl.textContent = 'No account found with that email address.'; errEl.style.display = 'block'; return; } const user = data[0]; const since = new Date(Date.now() - 15 * 60 * 1000).toISOString(); const { data: recent } = await sb.from('password_reset_tokens').select('id').eq('user_id', user.id).eq('used', false).gte('created_at', since); if (recent && recent.length >= 3) { hideLoader(); errEl.textContent = 'Too many reset requests. Please wait 15 minutes.'; errEl.style.display = 'block'; return; } await sb.from('password_reset_tokens').update({ used: true }).eq('user_id', user.id).eq('used', false); const token = genToken(); const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); await sb.from('password_reset_tokens').insert({ token, user_type: 'client', user_id: user.id, email, expires_at: expiresAt }); const resetLink = `${APP_URL}?reset_token=${token}`; try { emailjs.init(EJS.publicKey); await emailjs.send(EJS.serviceId, EJS.templateId, { to_email: email, to_name: user.name || email, reset_link: resetLink, expires_in: '1 hour', user_type: 'Customer', app_name: 'The Grand Branch' }); } catch (e) { console.error('EmailJS error:', e); console.log('Reset link:', resetLink); } hideLoader(); document.getElementById('rst-sent-email').textContent = email; rstShowStep(2); }
 function checkPwStrength() { const pw = document.getElementById('rst-pw1').value; const bar = document.getElementById('pw-bar'); const lbl = document.getElementById('pw-lbl'); if (!pw) { bar.className = 'pw-strength'; lbl.textContent = ''; return; } const hasLetter = /[A-Za-z]/.test(pw); const hasNumber = /[0-9]/.test(pw); const hasSymbol = /[^A-Za-z0-9]/.test(pw); const hasUpper = /[A-Z]/.test(pw); const longEnough = pw.length >= 8; const veryLong = pw.length >= 12; const strong = longEnough && hasLetter && hasNumber && (hasSymbol || hasUpper) && (veryLong || hasSymbol); const medium = longEnough && hasLetter && hasNumber; if (strong) { bar.className = 'pw-strength strong'; lbl.textContent = 'Strong — great choice'; } else if (medium) { bar.className = 'pw-strength medium'; lbl.textContent = 'Acceptable — add symbols or capitals'; } else if (!longEnough) { bar.className = 'pw-strength weak'; lbl.textContent = 'Minimum 8 characters required'; } else if (!hasLetter) { bar.className = 'pw-strength weak'; lbl.textContent = 'Must include at least one letter'; } else if (!hasNumber) { bar.className = 'pw-strength weak'; lbl.textContent = 'Must include at least one number'; } else { bar.className = 'pw-strength weak'; lbl.textContent = 'Too weak — add numbers and letters'; } }
 async function doResetPassword() { const pw1 = document.getElementById('rst-pw1').value; const pw2 = document.getElementById('rst-pw2').value; const errEl = document.getElementById('rst-err3'); errEl.style.display = 'none'; if (!pw1) { errEl.textContent = 'Please enter a new password.'; errEl.style.display = 'block'; return; } if (pw1.length < 8) { errEl.textContent = 'Password must be at least 8 characters.'; errEl.style.display = 'block'; return; } if (!/[A-Za-z]/.test(pw1)) { errEl.textContent = 'Password must contain at least one letter.'; errEl.style.display = 'block'; return; } if (!/[0-9]/.test(pw1)) { errEl.textContent = 'Password must contain at least one number.'; errEl.style.display = 'block'; return; } if (!pw2) { errEl.textContent = 'Please confirm your new password.'; errEl.style.display = 'block'; return; } if (pw1 !== pw2) { errEl.textContent = 'Passwords do not match.'; errEl.style.display = 'block'; return; } if (!resetTokenRow) { errEl.textContent = 'Invalid or expired session.'; errEl.style.display = 'block'; return; } showLoader('Updating password…'); await sb.from('clients').update({ password: pw1 }).eq('id', resetTokenRow.user_id); await sb.from('password_reset_tokens').update({ used: true }).eq('id', resetTokenRow.id); hideLoader(); resetTokenRow = null; rstShowStep(4); }
 async function checkResetToken() { const params = new URLSearchParams(window.location.search); const token = params.get('reset_token'); if (!token) return false; showLoader('Validating reset link…'); const now = new Date().toISOString(); const { data } = await sb.from('password_reset_tokens').select('*').eq('token', token).eq('used', false).gt('expires_at', now).limit(1); hideLoader(); if (!data || !data.length) { rstShowStep(5); show('reset-screen'); window.history.replaceState({}, '', APP_URL); return true; } resetTokenRow = data[0]; const { data: uData } = await sb.from('clients').select('name,username').eq('id', data[0].user_id).single(); const infoEl = document.getElementById('rst-user-info'); if (infoEl && uData) { infoEl.innerHTML = `Resetting password for <strong style="color:var(--text)">${uData.name}</strong> <span style="color:var(--dim)">(${uData.username})</span> — <span class="b bonl">customer</span>`; } rstShowStep(3); show('reset-screen'); window.history.replaceState({}, '', APP_URL); return true; }
 
-// Event Listeners
+// ── Event Listeners ───────────────────────────────────────────────────────────
 document.getElementById('su')?.addEventListener('keydown', e => { if (e.key === 'Enter') doSL(); });
 document.getElementById('sp')?.addEventListener('keydown', e => { if (e.key === 'Enter') doSL(); });
 document.getElementById('cp')?.addEventListener('keydown', e => { if (e.key === 'Enter') doCL(); });
